@@ -1,0 +1,113 @@
+'use strict';
+const { test, expect } = require('@playwright/test');
+const { openApp, goTo, stored } = require('./helpers');
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const image = route => route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'Access-Control-Allow-Origin': '*' } });
+
+/** Open Library con autor y foto, y Wikipedia para las fotos que falten. */
+async function mockSources(page, { wikiTitle = null } = {}) {
+    await page.route('https://graphql.anilist.co/**', route => {
+        const v = JSON.parse(route.request().postData() || '{}').variables || {};
+        const media = v.q && /Word of Honor/i.test(v.q) ? [{ id: 42, countryOfOrigin: 'JP', format: 'TV', title: { romaji: 'Word of Honor', english: 'Word of Honor' }, startDate: { year: 2021 }, episodes: 24, status: 'FINISHED', genres: ['Drama'], tags: [], description: 'Una historia muy larga que ya está en español para todos.', coverImage: {}, studios: { nodes: [] }, staff: { edges: [] }, characters: { edges: [{ role: 'MAIN', node: { name: { full: 'Zhou Zishu' }, image: { large: '' } }, voiceActors: [{ name: { full: 'Frank Herbert' }, image: { large: 'https://img.test/a.png' } }] }] } }] : [];
+        route.fulfill({ json: { data: { Page: { media, staff: [], characters: [] } } } });
+    });
+    await page.route(/wikipedia\.org\/w\/api\.php/, route => {
+        const q = new URL(route.request().url()).searchParams.get('gsrsearch');
+        const title = wikiTitle === null ? q : wikiTitle;
+        return route.fulfill({ json: { query: { pages: { 1: { index: 1, title, original: { source: 'https://img.test/wiki.png', width: 400, height: 500 }, thumbnail: { source: 'https://img.test/wiki.png' } } } } } });
+    });
+    await page.route('https://img.test/**', image);
+    // El resto de fuentes de fotos, sin resultados: la prueba no debe depender de internet
+    await page.route(/commons\.wikimedia\.org|api\.jikan\.moe|api\.themoviedb\.org|googleapis\.com|api\.openverse\.org|wikidata\.org/, route => route.fulfill({ json: {} }));
+}
+
+test('al guardar un anime, los autores nuevos se crean en Autores (con foto si se encuentra)', async ({ page }) => {
+    const errors = await openApp(page);
+    await mockSources(page);
+    await page.evaluate(() => openWorkModal('anime'));
+    await page.fill('#f_title', 'Mi anime nuevo');
+    await page.locator('#chip_actors').fill('Ana Nueva, Junya Enoki,');
+    await expect(page.locator('[data-chip-field="actors"] .pchip.is-new')).toHaveCount(1);
+    await expect(page.locator('[data-chip-field="actors"] .chip-note')).toContainText('se crearán al guardar');
+    await page.click('#workSaveBtn');
+    await expect(page.locator('#toastStack')).toContainText('1 persona nueva');
+    const data = await stored(page);
+    const ana = data.persons.find(p => p.name === 'Ana Nueva');
+    expect([ana.type, ana.autoCreated]).toEqual(['actor', true]);
+    const w = data.works.find(x => x.title === 'Mi anime nuevo');
+    expect(w.personIds.sort()).toEqual([ana.id, 'p2'].sort());
+    // La foto se busca sola en segundo plano (Wikipedia devuelve una página con su nombre)
+    await expect.poll(() => page.evaluate(() => (appData.persons.find(p => p.name === 'Ana Nueva') || {}).image || '')).toMatch(/^idb:img_/);
+    await expect(page.locator('#toastStack')).toContainText('Fotos encontradas: 1 de 1');
+    expect(errors).toEqual([]);
+});
+
+test('no guarda la foto de otra persona: si el nombre no coincide, se queda sin foto', async ({ page }) => {
+    await openApp(page);
+    await mockSources(page, { wikiTitle: 'Alguien Distinto' });
+    await page.evaluate(() => openWorkModal('anime'));
+    await page.fill('#f_title', 'Anime raro');
+    await page.locator('#chip_actors').fill('Autora Rara,');
+    await page.click('#workSaveBtn');
+    await expect(page.locator('#toastStack')).toContainText('No encontré fotos');
+    expect(await page.evaluate(() => appData.persons.find(p => p.name === 'Autora Rara').image)).toBeUndefined();
+});
+
+test('“Rellenar datos” trae el autor con su foto, y al guardar se crea y se vincula', async ({ page }) => {
+    await openApp(page);
+    await mockSources(page);
+    await page.evaluate(() => openWorkModal('anime'));
+    await page.fill('#f_title', 'Word of Honor');
+    await page.click('[data-act="meta-search"]');
+    await page.locator('#sheetBody .meta-result').first().click();
+    await expect(page.locator('#chip_actors')).toBeVisible();
+    await expect(page.locator('[data-chip-field="actors"] .pchip').first()).toContainText('Frank Herbert');
+    await page.click('#workSaveBtn');
+    await expect.poll(() => page.evaluate(() => /^idb:/.test((appData.persons.find(p => p.name === 'Frank Herbert') || {}).image || ''))).toBe(true);
+    const w = await page.evaluate(() => appData.works.find(x => x.title === 'Word of Honor'));
+    const id = await page.evaluate(() => appData.persons.find(p => p.name === 'Frank Herbert').id);
+    expect(w.personIds).toContain(id);
+});
+
+test('animes que ya tenías: Autores avisa de los nombres sin ficha y los crea de una vez', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => { getWorkById('w4').actors = 'Sin autor'; saveData(); });
+    await goTo(page, 'persons');
+    const banner = page.locator('#personLinkBanner .link-banner');
+    await expect(banner).toContainText('nombre en tus animes sin ficha');
+    const before = await page.evaluate(() => appData.persons.length);
+    page.once('dialog', d => { expect(d.message()).toContain('Sin autor'); d.accept(); });
+    await banner.locator('[data-act="link-all"]').click();
+    await expect(page.locator('#personLinkBanner .link-banner')).toHaveCount(0);
+    expect(await page.evaluate(() => appData.persons.length)).toBe(before + 1);
+    const w4 = await page.evaluate(() => getWorkById('w4'));
+    const names = await page.evaluate(ids => ids.map(id => getPersonById(id).name), w4.personIds);
+    expect(names).toEqual(['Sin autor']);
+    // Deshacer lo quita todo de una vez
+    await page.evaluate(() => undo());
+    expect(await page.evaluate(() => appData.persons.length)).toBe(before);
+});
+
+test('se puede desactivar: sin crear fichas al guardar y con “Solo el nombre”', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => openWorkModal('anime'));
+    await page.fill('#f_title', 'Solo nombres');
+    await page.locator('#chip_actors').fill('Persona Texto,');
+    await page.locator('[data-act="chip-keep-text"]').click();
+    await expect(page.locator('[data-chip-field="actors"] .pchip.is-new')).toHaveCount(0);
+    await page.click('#workSaveBtn');
+    expect(await page.evaluate(() => appData.persons.some(p => p.name === 'Persona Texto'))).toBe(false);
+    await goTo(page, 'settings');
+    const tog = page.locator('[data-act="link-toggle"][data-id="linkCreateOnSave"]');
+    await expect(tog).toHaveAttribute('aria-checked', 'true');
+    await tog.click();
+    await expect(tog).toHaveAttribute('aria-checked', 'false');
+    await page.evaluate(() => openWorkModal('anime'));
+    await page.fill('#f_title', 'Otra');
+    await page.locator('#chip_actors').fill('Otra Persona,');
+    await expect(page.locator('#f_actors')).toHaveValue('Otra Persona');
+    await page.click('#workSaveBtn');
+    await expect.poll(() => page.evaluate(() => (appData.works.find(w => w.title === 'Otra') || {}).actors)).toBe('Otra Persona');
+    expect(await page.evaluate(() => appData.persons.some(p => p.name === 'Otra Persona'))).toBe(false);
+});
