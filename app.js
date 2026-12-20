@@ -182,10 +182,10 @@ function relativeTime(ts, now = Date.now()) {
 function seedSampleData() {
     const day = 86400000, now = Date.now();
     appData.works = [
-        { id: 'w1', type: 'anime', title: 'Frieren', studio: 'Madhouse', actors: 'Atsumi Tanezaki', directors: 'Keiichirō Saitō', genre: 'Fantasía, Aventura', country: 'Japón', totalEpisodes: 28, runtime: 24, animeFormat: 'Serie', status: 'viendo', rating: 5, bl: false, progress: 18, synopsis: 'Una maga elfa recorre el mundo tras la muerte de su héroe y aprende lo que significa el tiempo.', createdAt: now - day * 30 },
-        { id: 'w2', type: 'anime', title: 'Given', studio: 'Lerche', genre: 'Romance, Música', country: 'Japón', totalEpisodes: 11, runtime: 24, animeFormat: 'Serie', status: 'terminado', rating: 4.5, bl: true, progress: 11, synopsis: 'Una banda de música y un chico que canta para no olvidar.', createdAt: now - day * 28 },
-        { id: 'w3', type: 'anime', title: 'Jujutsu Kaisen', studio: 'MAPPA', actors: 'Junya Enoki', genre: 'Acción, Sobrenatural', country: 'Japón', totalEpisodes: 24, runtime: 24, animeFormat: 'Serie', status: 'terminado', rating: 4.5, bl: false, progress: 24, synopsis: 'Un estudiante se une a los hechiceros para enfrentarse a las maldiciones.', createdAt: now - day * 20 },
-        { id: 'w4', type: 'anime', title: 'Cowboy Bebop', studio: 'Sunrise', genre: 'Ciencia ficción, Acción', country: 'Japón', totalEpisodes: 26, runtime: 24, animeFormat: 'Serie', status: 'quiero ver', rating: 0, bl: false, progress: 0, synopsis: 'Cazarrecompensas en el espacio. Ejemplo para tu lista de pendientes.', createdAt: now - day * 6 }
+        { id: 'w1', type: 'anime', title: 'Frieren', studio: 'Madhouse', actors: 'Atsumi Tanezaki', directors: 'Keiichirō Saitō', genre: 'Fantasía, Aventura', country: 'Japón', totalEpisodes: 28, runtime: 24, animeFormat: 'Serie', status: 'viendo', rating: 5, bl: false, progress: 18, altTitle: '葬送のフリーレン', synopsis: 'Una maga elfa recorre el mundo tras la muerte de su héroe y aprende lo que significa el tiempo.', createdAt: now - day * 30 },
+        { id: 'w2', type: 'anime', title: 'Given', characters: [{ id: 'c3', name: 'Mafuyu Sato', fav: true }, { id: 'c4', name: 'Ritsuka Uenoyama' }], studio: 'Lerche', genre: 'Romance, Música', country: 'Japón', totalEpisodes: 11, runtime: 24, animeFormat: 'Serie', status: 'terminado', rating: 4.5, bl: true, progress: 11, synopsis: 'Una banda de música y un chico que canta para no olvidar.', createdAt: now - day * 28 },
+        { id: 'w3', type: 'anime', title: 'Jujutsu Kaisen', studio: 'MAPPA', actors: 'Junya Enoki', genre: 'Acción, Sobrenatural', country: 'Japón', totalEpisodes: 24, runtime: 24, animeFormat: 'Serie', status: 'terminado', rating: 4.5, bl: false, progress: 24, altTitle: '呪術廻戦', synopsis: 'Un estudiante se une a los hechiceros para enfrentarse a las maldiciones.', createdAt: now - day * 20 },
+        { id: 'w4', type: 'anime', title: 'Cowboy Bebop', characters: [{ id: 'c1', name: 'Spike Spiegel', fav: true }, { id: 'c2', name: 'Faye Valentine' }], studio: 'Sunrise', genre: 'Ciencia ficción, Acción', country: 'Japón', totalEpisodes: 26, runtime: 24, animeFormat: 'Serie', status: 'quiero ver', rating: 0, bl: false, progress: 0, synopsis: 'Cazarrecompensas en el espacio. Ejemplo para tu lista de pendientes.', createdAt: now - day * 6 }
     ];
     // Fechas de lectura de ejemplo, para que "Visionados" no empiece vacío
     const w1 = appData.works[0], w2 = appData.works[1], w3 = appData.works[2];
@@ -327,12 +327,10 @@ function populateYearFilter(selectId, items) {
 // ============================================================
 function renderHome() {
     const s = appData.settings;
-    animateCount($('statBooks'), getWorksByType('anime').length);
-    animateCount($('statPersons'), appData.persons.length);
 
     const h = new Date().getHours();
     const hello = h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
-    $('homeGreeting').textContent = `${hello}, ${s.userName || 'Sara'} 💜`;
+    $('homeGreeting').textContent = `${hello}, ${s.userName || 'Sara'}`;
     const now = new Date();
     const dateStr = now.toLocaleDateString(APP_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     $('home-date').textContent = `${dateStr.charAt(0).toUpperCase() + dateStr.slice(1)} · ${welcomePhrase(now)}`;
@@ -353,6 +351,7 @@ function renderHome() {
     $('homeGenresChart').innerHTML = barList(tagCounts(appData.works).slice(0, 8).map(([label, value]) => ({ label, value })),
         { caption: 'Etiquetas más usadas', empty: 'Añade etiquetas a tus animes para ver las más populares.' });
     renderHero(inProgress);
+    renderHomeCharacters();
     renderToday();
     renderQuoteOfDay();
     renderTip();
@@ -360,7 +359,7 @@ function renderHome() {
     renderBell();
 }
 
-/** Fila "Hoy": racha, reto anual y lo que se emite hoy. */
+/** Panel "Mi día en Mi Anime": racha, reto anual, siguiente de la cola y tiempo visto. */
 function renderToday() {
     const now = Date.now();
     const st = streaks(activityByDay(appData.works), now);
@@ -368,22 +367,40 @@ function renderToday() {
     const goal = Number(appData.settings.yearGoal) || 0;
     const done = finishedInYear(appData.works, year);
     const planned = appData.works.filter(isPlanned);
+    const minutes = appData.works.reduce((n, w) => n + (estimateMinutes(w) || 0), 0);
+    const goalPct = goal ? Math.min(100, Math.round(done / goal * 100)) : 0;
     $('todayGrid').innerHTML = `
-        <button class="today-card" data-nav="stats">
-            <div class="today-icon fire">🔥</div>
-            <div><div class="t-title">Racha</div><div class="t-value">${st.current} ${st.current === 1 ? 'día' : 'días'}</div>
-            <div class="t-sub">${st.today ? '¡Hoy ya sumaste! 💪' : st.current ? 'Avanza algo hoy para no perderla' : 'Avanza un anime para empezar una racha'}</div></div>
-        </button>
-        <button class="today-card" data-nav="stats">
-            <div class="today-icon">🎯</div>
-            <div><div class="t-title">Reto ${year}</div><div class="t-value">${goal ? `${done} / ${goal}` : `${done} terminadas`}</div>
-            <div class="t-sub">${goal ? (done >= goal ? '¡Reto cumplido! 🏆' : `${Math.round(done / goal * 100)} % completado`) : 'Ponte una meta en Estadísticas'}</div></div>
-        </button>
-        <button class="today-card" data-nav="queue">
-            <div class="today-icon tv">🔖</div>
-            <div><div class="t-title">Por ver</div><div class="t-value">${planned.length} ${planned.length === 1 ? 'anime' : 'animes'}</div>
-            <div class="t-sub">${planned.length ? esc('Siguiente: ' + planned[0].title) : 'Agrega animes con “Quiero ver”'}</div></div>
-        </button>`;
+        <h3>Mi día en Mi Anime</h3>
+        <button class="day-row" data-nav="stats"><span class="d-ico">🔥</span><span>
+            <div class="d-label">Racha actual</div><div class="d-value">${st.current} ${st.current === 1 ? 'día' : 'días'}</div>
+            <div class="d-sub">${st.today ? '¡Hoy ya sumaste!' : st.current ? 'Avanza algo hoy para no perderla' : 'Avanza un anime para empezar'}</div></span></button>
+        <button class="day-row" data-nav="stats"><span class="d-ico">🎯</span><span style="flex:1">
+            <div class="d-label">Reto ${year}</div><div class="d-value">${goal ? `${done} / ${goal}` : `${done} terminadas`}</div>
+            ${goal ? `<div class="day-bar"><span style="width:${goalPct}%"></span></div>` : '<div class="d-sub">Ponte una meta en Estadísticas</div>'}</span></button>
+        <button class="day-row" data-nav="queue"><span class="d-ico">🔖</span><span>
+            <div class="d-label">Siguiente en la cola</div><div class="d-value" style="font-size:18px">${planned.length ? esc(planned[0].title) : 'Cola vacía'}</div>
+            <div class="d-sub">${planned.length ? `${planned.length} por ver` : 'Agrega animes con “Quiero ver”'}</div></span></button>
+        <button class="day-row" data-nav="readings"><span class="d-ico">⏱️</span><span>
+            <div class="d-label">Tiempo visto</div><div class="d-value">${minutes ? fmtMinutes(minutes) : '—'}</div></span></button>
+        <div class="day-links">
+            <button data-nav="books"><b>${getWorksByType('anime').length}</b>animes</button>
+            <button data-nav="persons"><b>${appData.persons.length}</b>personas</button>
+        </div>
+        <button class="btn btn-secondary" data-nav="stats" style="margin-top:12px">Ver estadísticas</button>`;
+}
+
+/** Personajes destacados: los favoritos primero, luego los que tienen imagen. */
+function renderHomeCharacters() {
+    const all = [];
+    appData.works.forEach(w => (w.characters || []).forEach(c => all.push({ w, c })));
+    all.sort((a, b) => (b.c.fav ? 2 : 0) + (b.c.image ? 1 : 0) - ((a.c.fav ? 2 : 0) + (a.c.image ? 1 : 0)));
+    const box = $('homeChars');
+    if (!all.length) { box.innerHTML = emptyState('🎭', 'Aún no hay personajes', 'Se llenan solos al rellenar datos de un anime, o añádelos en su ficha.'); return; }
+    box.innerHTML = all.slice(0, 8).map(({ w, c }) => `
+        <div class="fav-char" data-act="char-open" data-id="${w.id}" data-item="${c.id}" role="button" tabindex="0">
+            <div class="av">${c.image ? img(c.image, 'anime', c.name) : esc((c.name || '?').charAt(0))}</div>
+            <b>${esc(c.name)}</b><small>${esc(w.title)}</small>
+        </div>`).join('');
 }
 
 // ---------- Avisos (campana) ----------
@@ -465,11 +482,13 @@ function toggleMyList(id) {
 }
 
 function renderHero(inProgress) {
-    const bg = $('heroBg'), content = $('heroContent');
+    const bg = $('heroBg'), content = $('heroContent'), orn = $('heroOrn');
     const w = inProgress.slice().sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0) || lastTouched(b) - lastTouched(a))[0];
     if (!w) {
         bg.style.backgroundImage = 'none';
         bg.classList.remove('is-banner');
+        bg.classList.add('no-art');
+        if (orn) orn.textContent = '';
         content.innerHTML = `
             <div class="hero-info">
                 <span class="hero-badge">✨ Bienvenida</span>
@@ -482,6 +501,8 @@ function renderHero(inProgress) {
     const banner = resolveImageSrc(w.banner || '');
     bg.style.backgroundImage = cssUrl(banner || imageSrc(w.image, w.type));
     bg.classList.toggle('is-banner', !!banner);
+    bg.classList.toggle('no-art', !banner && !w.image);
+    if (orn) { const jp = /[\u3040-\u30ff\u4e00-\u9fff]/.test(w.altTitle || '') ? w.altTitle.replace(/\s+/g, '').slice(0, 7) : ''; orn.textContent = jp; }
     const p = getProgress(w), total = getTotal(w);
     const step = TYPE_META[w.type].step;
     content.innerHTML = `
@@ -1774,7 +1795,7 @@ function applySettings() {
     document.body.classList.toggle('fit-cover', s.imageFit === 'cover');
     document.querySelector('meta[name=color-scheme]').content = dark ? 'dark' : 'light';
     // Color de la barra del sistema (móvil y app instalada)
-    document.querySelector('meta[name=theme-color]').content = dark ? '#1d1513' : '#f4eee4';
+    document.querySelector('meta[name=theme-color]').content = dark ? '#0d0c10' : '#f3eee5';
     applyPersonalization();
     applyProfileBanner();
     root.classList.toggle('read-only', !!s.readOnly);

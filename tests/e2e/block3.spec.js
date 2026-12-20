@@ -44,7 +44,7 @@ test('Personalizar: tipo de letra y esquinas se aplican y se recuerdan', async (
     const font = () => page.evaluate(() => getComputedStyle(document.body).fontFamily);
     const radius = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--radius-md').trim());
     const before = await font();
-    expect(await radius()).toBe('6px');
+    expect(await radius()).toBe('12px');
     await page.click('[data-act="font"][data-id="serif"]');
     await expect(page.locator('html')).toHaveAttribute('data-font', 'serif');
     expect(await font()).toMatch(/Georgia|Palatino|Iowan/);
@@ -61,7 +61,7 @@ test('Personalizar: tipo de letra y esquinas se aplican y se recuerdan', async (
     await page.click('[data-act="font"][data-id="default"]');
     await page.click('[data-act="corners"][data-id="normal"]');
     expect(await font()).toBe(before);
-    expect(await radius()).toBe('6px');
+    expect(await radius()).toBe('12px');
     expect(errors).toEqual([]);
 });
 

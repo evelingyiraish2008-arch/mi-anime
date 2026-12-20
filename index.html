@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
     <meta name="description" content="Organiza tus animes: lo que ves, lo que quieres ver, actores de voz, notas y estadísticas." />
-    <meta name="theme-color" content="#f4eee4" />
+    <meta name="theme-color" content="#0d0c10" />
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
@@ -15,9 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="Mi Anime" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Mi Anime · Tus animes, organizados</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="fonts.css">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,31 +23,37 @@
         <!-- ===== SIDEBAR ===== -->
         <aside class="sidebar" aria-label="Navegación principal">
             <div class="logo">
-                <div class="logo-icon">🎌</div>
+                <div class="logo-icon" aria-hidden="true"><svg viewBox="0 0 40 46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9c8 3 28 3 36 0M6 14h28M9 14v27M31 14v27M9 24h22M20 14v10"/></svg></div>
                 <div class="logo-text">
                     <h1>Mi Anime</h1>
-                    <p>Tu lista de anime, organizada.</p>
+                    <p>私のアニメ</p>
                 </div>
             </div>
             <button class="sidebar-search" data-palette title="Buscar o ir a… (Ctrl K) · Pulsa ? para ver todos los atajos"><span aria-hidden="true">🔍</span><span class="label">Buscar o ir a…</span><kbd>Ctrl K</kbd></button>
             <nav class="nav-section">
+                <div class="nav-section-title">Descubrir</div>
                 <button class="nav-item active" data-nav="home"><span class="icon">🏠</span><span class="label">Inicio</span></button>
                 <button class="nav-item" data-nav="books"><span class="icon">🎌</span><span class="label">Animes</span><span class="nav-count" data-count="anime"></span></button>
-                <button class="nav-item" data-nav="shelves"><span class="icon">🗄️</span><span class="label">Estantes</span></button>
-                <button class="nav-item" data-nav="readings"><span class="icon">📅</span><span class="label">Visionados</span></button>
-                <button class="nav-item" data-nav="persons"><span class="icon">👥</span><span class="label">Personas</span></button>
                 <button class="nav-item" data-nav="queue"><span class="icon">🎲</span><span class="label">Qué ver</span></button>
             </nav>
-            <div class="nav-divider"></div>
             <nav class="nav-section">
-                <div class="nav-section-title">Gestión</div>
+                <div class="nav-section-title">Mi universo</div>
+                <button class="nav-item" data-nav="shelves"><span class="icon">🗄️</span><span class="label">Estantes</span></button>
                 <button class="nav-item" data-nav="collections"><span class="icon">🗂️</span><span class="label">Colecciones</span></button>
+            </nav>
+            <nav class="nav-section">
+                <div class="nav-section-title">Actividad</div>
+                <button class="nav-item" data-nav="readings"><span class="icon">📅</span><span class="label">Visionados</span></button>
                 <button class="nav-item" data-nav="stats"><span class="icon">📊</span><span class="label">Estadísticas</span></button>
                 <button class="nav-item" data-nav="notes"><span class="icon">📝</span><span class="label">Notas</span></button>
+            </nav>
+            <nav class="nav-section">
+                <div class="nav-section-title">Archivo</div>
+                <button class="nav-item" data-nav="persons"><span class="icon">👥</span><span class="label">Personas</span></button>
                 <button class="nav-item" data-nav="extras"><span class="icon">✨</span><span class="label">Extras</span></button>
             </nav>
-            <div class="nav-divider"></div>
             <nav class="nav-section">
+                <div class="nav-section-title">Personal</div>
                 <button class="nav-item" data-nav="settings"><span class="icon">⚙️</span><span class="label">Personalizar</span></button>
             </nav>
             <button class="user-profile" data-nav="settings" title="Personalizar">
@@ -85,51 +89,57 @@
                     </div>
                 </div>
 
-                <div class="hero-banner" id="heroBanner">
-                    <div class="hero-bg" id="heroBg"></div>
-                    <div class="hero-content" id="heroContent"></div>
+                <div class="home-top">
+                    <div class="hero-banner" id="heroBanner">
+                        <div class="hero-bg" id="heroBg"></div>
+                        <div class="hero-orn" id="heroOrn" aria-hidden="true"></div>
+                        <div class="hero-content" id="heroContent"></div>
+                    </div>
+                    <aside class="day-panel" id="todayGrid" aria-label="Mi día en Mi Anime"></aside>
                 </div>
 
-                <div class="today-grid" id="todayGrid"></div>
-                <div class="tip-card welcome-card" id="welcomeCard" hidden></div>
-                <div class="quote-of-day" id="quoteOfDay" hidden></div>
-                <div class="tip-card" id="tipOfDay" hidden></div>
-
-                <div class="stats-grid">
-                    <button class="stat-card" data-nav="books"><div class="stat-icon">🎌</div><div><div class="stat-value" id="statBooks">0</div><div class="stat-label">Animes</div></div></button>
-                    <button class="stat-card" data-nav="persons"><div class="stat-icon green">👥</div><div><div class="stat-value" id="statPersons">0</div><div class="stat-label">Personas</div></div></button>
-                </div>
-
-                <div class="section">
-                    <div class="section-header"><h3 class="section-title">▶️ Continuar</h3><button class="section-link" data-nav="readings">Ver visionados →</button></div>
-                    <div class="scroll-container">
-                        <button class="scroll-arrow left" data-scroll="-1" aria-label="Anterior">‹</button>
-                        <div class="card-row" id="homeContinueWatching"></div>
-                        <button class="scroll-arrow right" data-scroll="1" aria-label="Siguiente">›</button>
+                <div class="home-grid two">
+                    <div class="section">
+                        <div class="section-header"><h3 class="section-title">Continuar viendo</h3><button class="section-link" data-nav="readings">Ver visionados →</button></div>
+                        <div class="scroll-container">
+                            <button class="scroll-arrow left" data-scroll="-1" aria-label="Anterior">‹</button>
+                            <div class="card-row" id="homeContinueWatching"></div>
+                            <button class="scroll-arrow right" data-scroll="1" aria-label="Siguiente">›</button>
+                        </div>
+                    </div>
+                    <div class="section" id="homeFavSection">
+                        <div class="section-header"><h3 class="section-title">Tus favoritos</h3></div>
+                        <div class="scroll-container">
+                            <button class="scroll-arrow left" data-scroll="-1" aria-label="Anterior">‹</button>
+                            <div class="card-row" id="homeFavorites"></div>
+                            <button class="scroll-arrow right" data-scroll="1" aria-label="Siguiente">›</button>
+                        </div>
                     </div>
                 </div>
 
-                <div class="section" id="homeFavSection">
-                    <div class="section-header"><h3 class="section-title">❤️ Tus favoritos</h3></div>
-                    <div class="scroll-container">
-                        <button class="scroll-arrow left" data-scroll="-1" aria-label="Anterior">‹</button>
-                        <div class="card-row" id="homeFavorites"></div>
-                        <button class="scroll-arrow right" data-scroll="1" aria-label="Siguiente">›</button>
+                <div class="home-grid three">
+                    <div class="section">
+                        <div class="section-header"><h3 class="section-title">Agregados recientemente</h3></div>
+                        <div class="scroll-container">
+                            <button class="scroll-arrow left" data-scroll="-1" aria-label="Anterior">‹</button>
+                            <div class="card-row" id="homeRecent"></div>
+                            <button class="scroll-arrow right" data-scroll="1" aria-label="Siguiente">›</button>
+                        </div>
+                    </div>
+                    <div class="section">
+                        <div class="section-header"><h3 class="section-title">Personajes destacados</h3></div>
+                        <div class="fav-chars" id="homeChars"></div>
+                    </div>
+                    <div class="section">
+                        <div class="section-header"><h3 class="section-title">Etiquetas populares</h3><button class="section-link" data-nav="stats">Estadísticas →</button></div>
+                        <div class="viz-card"><div class="viz-body" id="homeGenresChart"></div></div>
                     </div>
                 </div>
 
-                <div class="section">
-                    <div class="section-header"><h3 class="section-title">🆕 Agregados recientemente</h3></div>
-                    <div class="scroll-container">
-                        <button class="scroll-arrow left" data-scroll="-1" aria-label="Anterior">‹</button>
-                        <div class="card-row" id="homeRecent"></div>
-                        <button class="scroll-arrow right" data-scroll="1" aria-label="Siguiente">›</button>
-                    </div>
-                </div>
-
-                <div class="section">
-                    <div class="section-header"><h3 class="section-title">🏷️ Etiquetas más populares</h3><button class="section-link" data-nav="stats">Más estadísticas →</button></div>
-                    <div class="viz-card"><div class="viz-body" id="homeGenresChart"></div></div>
+                <div class="home-extra">
+                    <div class="quote-of-day" id="quoteOfDay" hidden></div>
+                    <div class="tip-card" id="tipOfDay" hidden></div>
+                    <div class="tip-card welcome-card" id="welcomeCard" hidden></div>
                 </div>
             </section>
 

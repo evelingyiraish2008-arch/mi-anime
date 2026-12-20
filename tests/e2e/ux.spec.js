@@ -138,9 +138,9 @@ test('menú lateral: ocultar y reordenar secciones; ocultar datos de las tarjeta
     await goTo(page, 'settings');
     await page.locator('[data-nav-visible="readings"]').uncheck();
     await expect(page.locator('.sidebar .nav-item[data-nav="readings"]')).toBeHidden();
-    await page.locator('[data-act="nav-move"][data-id="persons:-1"]').click();
+    await page.locator('[data-act="nav-move"][data-id="extras:-1"]').click();
     const order = await page.locator('.sidebar .nav-item').evaluateAll(els => els.map(e => e.dataset.nav));
-    expect(order.indexOf('persons')).toBeLessThan(order.indexOf('shelves') < 0 ? 99 : order.indexOf('shelves') + 5);
+    expect(order.indexOf('extras')).toBeLessThan(order.indexOf('persons'));
 
     await page.locator('[data-card-field="stars"]').uncheck();
     await page.locator('[data-form-field="synopsis"]').uncheck();

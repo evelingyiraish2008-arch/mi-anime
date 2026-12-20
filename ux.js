@@ -305,7 +305,7 @@ function focusSearch() {
 // 6. TEMAS, FONDOS, AVATAR Y PERSONALIZACIÓN
 // ============================================================
 const THEME_PRESETS = {
-    default: { label: '✨ Mi Anime', accent: '#b3263a' },
+    default: { label: '✨ Mi Anime', accent: '#a3243b' },
     neon: { label: '🌈 Neón', accent: '#ff2bd6' },
     minimal: { label: '◻️ Minimalista', accent: '#64748b' },
     paper: { label: '📜 Papel', accent: '#b45309' },
