@@ -2502,3 +2502,28 @@ details.expandable > summary { font-family: var(--serif); font-size: 17px; font-
 .read-timeline .read-row { border-radius: 6px; }
 @media (max-width: 900px) { .cal-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 700px) { #page-readings > .page-header { padding: 22px 18px; } #page-readings .page-title { font-size: 38px; } .cal-year { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ===== CABECERAS CINEMATOGRÁFICAS (resto de páginas) ===== */
+#page-stats > .page-header, #page-collections > .page-header, #page-persons > .page-header, #page-queue > .page-header, #page-notes > .page-header, #page-settings > .page-header, #page-extras > .page-header, #page-shelves > .page-header { position: relative; padding: 30px 32px 24px; margin: -4px 0 18px; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden;
+    background: linear-gradient(90deg, rgba(8, 6, 10, .95) 0%, rgba(8, 6, 10, .62) 55%, rgba(8, 6, 10, .3) 100%), url('assets/hero-moon.jpg') center 50% / cover; }
+#page-stats > .page-header::after, #page-collections > .page-header::after, #page-persons > .page-header::after, #page-queue > .page-header::after, #page-notes > .page-header::after, #page-settings > .page-header::after, #page-extras > .page-header::after, #page-shelves > .page-header::after { display: none; }
+#page-stats .page-title, #page-collections .page-title, #page-persons .page-title, #page-queue .page-title, #page-notes .page-title, #page-settings .page-title, #page-extras .page-title, #page-shelves .page-title { font-size: 46px; color: #f1e6dc; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
+#page-stats .page-subtitle, #page-collections .page-subtitle, #page-persons .page-subtitle, #page-queue .page-subtitle, #page-notes .page-subtitle, #page-settings .page-subtitle, #page-extras .page-subtitle, #page-shelves .page-subtitle { color: #d8c4b8; max-width: 480px; text-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
+#page-stats .page-jp, #page-collections .page-jp, #page-persons .page-jp, #page-queue .page-jp, #page-notes .page-jp, #page-settings .page-jp, #page-extras .page-jp, #page-shelves .page-jp { color: var(--sakura); }
+#page-stats > .page-header { background-position: 0 0, center 30%; }
+#page-collections > .page-header { background-position: 0 0, center 55%; }
+#page-persons > .page-header { background-position: 0 0, center 65%; }
+#page-queue > .page-header { background-position: 0 0, center 50%; }
+#page-notes > .page-header { background-position: 0 0, center 20%; }
+#page-settings > .page-header { background-position: 0 0, center 75%; }
+#page-extras > .page-header { background-position: 0 0, center 35%; }
+#page-shelves > .page-header { background-position: 0 0, center 60%; }
+#page-stats .header-actions .btn-secondary, #page-collections .header-actions .btn-secondary, #page-persons .header-actions .btn-secondary, #page-queue .header-actions .btn-secondary, #page-notes .header-actions .btn-secondary, #page-settings .header-actions .btn-secondary, #page-extras .header-actions .btn-secondary, #page-shelves .header-actions .btn-secondary { background: rgba(8, 6, 10, .6); color: #f1e6dc; border-color: rgba(255, 255, 255, .25); }
+/* tarjetas y paneles con el mismo lenguaje editorial */
+.viz-card, .kpi, .kpi-card, .cmp-tile { border-radius: 6px; border-color: var(--border-medium); }
+.viz-title { font-family: var(--serif); font-size: 20px; font-weight: 700; }
+#page-stats .kpi-grid > *, #page-stats .kpi { background: linear-gradient(160deg, rgba(112, 29, 56, .28), var(--bg-surface)); }
+#page-stats .kpi-grid b, #page-stats .kpi-value { font-family: var(--serif); }
+.collection-card, .coll-card { border-radius: 6px; border-color: var(--border-medium); transition: transform var(--t-base), border-color var(--t-base); }
+.collection-card:hover, .coll-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+@media (max-width: 700px) { #page-stats > .page-header, #page-collections > .page-header, #page-persons > .page-header, #page-queue > .page-header, #page-notes > .page-header, #page-settings > .page-header, #page-extras > .page-header, #page-shelves > .page-header { padding: 20px 18px; } #page-stats .page-title, #page-collections .page-title, #page-persons .page-title, #page-queue .page-title, #page-notes .page-title, #page-settings .page-title, #page-extras .page-title, #page-shelves .page-title { font-size: 34px; } }
