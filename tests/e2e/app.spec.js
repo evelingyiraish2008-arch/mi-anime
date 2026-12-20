@@ -147,7 +147,7 @@ test('modo claro y color de acento se guardan', async ({ page }) => {
     await page.click('#themeToggle');
     await page.click('[data-color="#10b981"]');
     await reloadSaved(page);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
     expect(accent).toBe('#10b981');
 });

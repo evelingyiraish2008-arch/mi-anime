@@ -8,8 +8,8 @@
     "scope": "./",
     "display": "standalone",
     "orientation": "any",
-    "background_color": "#07070c",
-    "theme_color": "#0b0b13",
+    "background_color": "#f4eee4",
+    "theme_color": "#9b1c2e",
     "categories": [
         "books",
         "lifestyle"

@@ -1774,7 +1774,7 @@ function applySettings() {
     document.body.classList.toggle('fit-cover', s.imageFit === 'cover');
     document.querySelector('meta[name=color-scheme]').content = dark ? 'dark' : 'light';
     // Color de la barra del sistema (móvil y app instalada)
-    document.querySelector('meta[name=theme-color]').content = dark ? '#0b0b13' : '#fbfbfe';
+    document.querySelector('meta[name=theme-color]').content = dark ? '#1d1513' : '#f4eee4';
     applyPersonalization();
     applyProfileBanner();
     root.classList.toggle('read-only', !!s.readOnly);

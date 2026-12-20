@@ -10,7 +10,7 @@
 /** Idioma y formato regional de fechas y números (lo cambia i18n.js). */
 let APP_LOCALE = 'es-ES';
 function setAppLocale(loc) { APP_LOCALE = loc; }
-const DEFAULT_SETTINGS = { themeColor: '#f59e0b', fontSize: 14, imageFit: 'contain', darkMode: true, userName: 'Sara', yearGoal: 0 };
+const DEFAULT_SETTINGS = { themeColor: '#b3263a', fontSize: 14, imageFit: 'contain', darkMode: false, userName: 'Sara', yearGoal: 0 };
 const TYPE_META = {
     anime:  { label: 'Anime', icon: '🎌', color: '#f59e0b', progressLabel: 'Episodio actual', unit: 'eps', step: 1 },
 };
