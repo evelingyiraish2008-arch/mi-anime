@@ -40,6 +40,7 @@
                 <div class="nav-section-title">Mi universo</div>
                 <button class="nav-item" data-nav="shelves"><span class="icon">🗄️</span><span class="label">Estantes</span></button>
                 <button class="nav-item" data-nav="collections"><span class="icon">🗂️</span><span class="label">Colecciones</span></button>
+                <button class="nav-item" data-nav="characters"><span class="icon">🎭</span><span class="label">Personajes</span><span class="nav-badge-new">Nuevo</span></button>
             </nav>
             <nav class="nav-section">
                 <div class="nav-section-title">Actividad</div>
@@ -214,6 +215,32 @@
                     <div class="header-actions"><button class="btn btn-primary" data-act="coll-new">＋ Nuevo estante</button></div>
                 </div>
                 <div id="shelvesBody"></div>
+            </section>
+
+            <!-- PERSONAJES -->
+            <section class="page-view" id="page-characters">
+                <div class="page-header">
+                    <div><h1 class="page-title">Personajes</h1><p class="page-jp" aria-hidden="true">キャラクター</p><p class="page-subtitle">Tu archivo de personajes: los que te marcaron, de qué anime son y quién les da voz.</p></div>
+                    <div class="header-actions">
+                        <div class="search-box"><span aria-hidden="true">🔍</span><input type="search" id="charSearch" placeholder="Buscar personaje…" data-render="characters"></div>
+                        <button class="btn btn-primary" data-act="char-add">＋ Agregar personaje</button>
+                    </div>
+                </div>
+                <div class="filter-bar" id="charFilterBar">
+                    <select class="filter-select" id="charAnime" data-render="characters" aria-label="Anime"><option value="all">Anime: todos</option></select>
+                    <select class="filter-select" id="charRole" data-render="characters" aria-label="Rol"><option value="all">Rol: todos</option><option value="protagonista">Protagonista</option><option value="secundario">Secundario</option><option value="villano">Villano</option><option value="otro">Otro</option></select>
+                    <select class="filter-select" id="charSort" data-render="characters" aria-label="Ordenar"><option value="fav">Ordenar: favoritos</option><option value="name">Nombre A-Z</option><option value="anime">Por anime</option></select>
+                    <label class="checkbox-wrapper"><input type="checkbox" id="charFav" data-render="characters"> ❤️ Solo favoritos</label>
+                </div>
+                <div class="lib-strip char-strip" id="charStrip"></div>
+                <div class="section" id="charTopSection" hidden>
+                    <div class="section-header"><h3 class="section-title">Mi ranking</h3></div>
+                    <div class="char-top" id="charTop"></div>
+                </div>
+                <div class="section">
+                    <div class="section-header"><h3 class="section-title">Archivo <span class="muted" id="charCount"></span></h3></div>
+                    <div class="char-grid" id="charGrid"></div>
+                </div>
             </section>
 
             <!-- LECTURAS -->

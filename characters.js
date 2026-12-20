@@ -102,3 +102,54 @@ document.addEventListener('change', e => {
         mutate(() => { setCharacterPair(w, c.id, t.value, true); w.updatedAt = Date.now(); }, `💕 ${c.name} y ${other ? other.name : ''} son pareja`, { label: 'Pareja de personajes' });
     }
 });
+
+
+// ============================================================
+// Archivo de personajes (página "Personajes")
+// ============================================================
+function allCharacters() {
+    const out = [];
+    appData.works.forEach(w => (w.characters || []).forEach(c => out.push({ w, c, person: getPersonById(c.personId) })));
+    return out;
+}
+function renderCharacters() {
+    const all = allCharacters();
+    const sel = $('charAnime');
+    const cur = sel.value;
+    const animes = [...new Map(all.map(x => [x.w.id, x.w.title])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    sel.innerHTML = '<option value="all">Anime: todos</option>' + animes.map(([id, t]) => `<option value="${esc(id)}">${esc(t)}</option>`).join('');
+    sel.value = animes.some(([id]) => id === cur) ? cur : 'all';
+
+    const q = norm($('charSearch').value || '');
+    const role = $('charRole').value, only = $('charAnime').value, fav = $('charFav').checked, sort = $('charSort').value;
+    let list = all.filter(x => (only === 'all' || x.w.id === only) && (role === 'all' || x.c.role === role) && (!fav || x.c.fav)
+        && (!q || norm([x.c.name, x.c.nickname, x.w.title, x.person && x.person.name].join(' ')).includes(q)));
+    list.sort((a, b) => sort === 'name' ? a.c.name.localeCompare(b.c.name)
+        : sort === 'anime' ? a.w.title.localeCompare(b.w.title) || a.c.name.localeCompare(b.c.name)
+        : (b.c.fav ? 1 : 0) - (a.c.fav ? 1 : 0) || a.c.name.localeCompare(b.c.name));
+
+    const favs = all.filter(x => x.c.fav);
+    $('charStrip').innerHTML = [[all.length, 'Personajes'], [favs.length, 'Favoritos'], [new Set(all.map(x => x.w.id)).size, 'Animes con personajes'], [all.filter(x => x.person).length, 'Con actor de voz'], [all.filter(x => x.c.role === 'villano').length, 'Villanos'], [all.filter(x => x.c.role === 'protagonista').length, 'Protagonistas']]
+        .map(([n, l]) => `<div class="lib-stat"><b>${n}</b><span>${l}</span></div>`).join('');
+    $('charTopSection').hidden = !favs.length;
+    $('charTop').innerHTML = favs.slice(0, 5).map((x, i) => `<div class="char-top-item" data-act="char-open" data-id="${x.w.id}" data-item="${x.c.id}" role="button" tabindex="0">
+        <span class="rank">${i + 1}</span><div class="av">${charPhotoHtml(x.c, 64)}</div><div><b>${esc(x.c.name)}</b><small>${esc(x.w.title)}</small></div></div>`).join('');
+    $('charCount').textContent = list.length === all.length ? `· ${all.length}` : `· ${list.length} de ${all.length}`;
+    $('charGrid').innerHTML = list.length ? list.map(x => `
+        <article class="char-card" data-act="char-open" data-id="${x.w.id}" data-item="${x.c.id}" tabindex="0" role="button" aria-label="${esc(x.c.name)}">
+            <div class="char-cover">
+                ${x.c.image || (x.person && x.person.image) ? img(x.c.image || x.person.image, 'person', x.c.name) : `<span class="char-initials">${esc(initials(x.c.name))}</span>`}
+                <button class="char-heart ${x.c.fav ? 'is-on' : ''}" data-act="content-fav" data-id="${x.w.id}" data-item="${x.c.id}" data-kind="characters" aria-label="Favorito">${x.c.fav ? '♥' : '♡'}</button>
+                <span class="char-role">${esc(CHARACTER_ROLES[x.c.role] || '')}</span>
+            </div>
+            <h4>${esc(x.c.name)}</h4>
+            <small>${esc(x.w.title)}${x.person ? ' · CV ' + esc(x.person.name) : ''}</small>
+        </article>`).join('')
+        : emptyState('🎭', all.length ? 'Nada con esos filtros' : 'Todavía no hay personajes', all.length ? 'Prueba con otra búsqueda o quita filtros.' : 'Agrega los que más te gusten, o se llenan solos al rellenar datos de un anime.');
+}
+FEATURE_ACTIONS['char-add'] = () => {
+    const animes = appData.works.filter(w => !isLocked(w)).sort((a, b) => a.title.localeCompare(b.title));
+    if (!animes.length) { showToast('Primero agrega un anime'); return; }
+    openSheet('🎭 ¿De qué anime es el personaje?', () => `<div class="pick-list">${animes.map(w => `<button class="pick-item" data-act="char-add-to" data-id="${w.id}"><div class="thumb">${img(w.image, w.type, w.title)}</div><span class="info"><b>${esc(w.title)}</b><small>${(w.characters || []).length} personajes</small></span></button>`).join('')}</div>`);
+};
+FEATURE_ACTIONS['char-add-to'] = id => { closeModal('sheetModal'); contentTab = 'characters'; openDetail(id); };

@@ -62,3 +62,24 @@ test('personaje: cambiar nombre y buscar su imagen; un anime bloqueada no se edi
     await expect(page.locator('#charNote')).toBeDisabled();
     expect(errors).toEqual([]);
 });
+
+test('página Personajes: archivo, filtros, favoritos y ficha', async ({ page }) => {
+    const errors = await openApp(page);
+    await seed(page);
+    await goTo(page, 'characters');
+    await expect(page.locator('#page-characters')).toBeVisible();
+    await expect(page.locator('.char-card')).toHaveCount(7);
+    await page.fill('#charSearch', 'lan');
+    await expect(page.locator('.char-card')).toHaveCount(1);
+    await expect(page.locator('.char-card h4')).toHaveText('Lan Wangji');
+    await page.fill('#charSearch', '');
+    await page.selectOption('#charRole', 'secundario');
+    await expect(page.locator('.char-card')).toHaveCount(2);
+    await page.selectOption('#charRole', 'all');
+    await page.locator('.char-card', { hasText: 'Jiang Cheng' }).locator('.char-heart').click();
+    await page.check('#charFav');
+    await expect(page.locator('.char-card h4')).toHaveText(['Jiang Cheng', 'Mafuyu Sato', 'Spike Spiegel']);
+    await page.locator('.char-card', { hasText: 'Jiang Cheng' }).click();
+    await expect(page.locator('#sheetBody .char-sheet')).toContainText('Jiang Cheng');
+    expect(errors).toEqual([]);
+});

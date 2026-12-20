@@ -183,9 +183,9 @@ function seedSampleData() {
     const day = 86400000, now = Date.now();
     appData.works = [
         { id: 'w1', type: 'anime', title: 'Frieren', studio: 'Madhouse', actors: 'Atsumi Tanezaki', directors: 'Keiichirō Saitō', genre: 'Fantasía, Aventura', country: 'Japón', totalEpisodes: 28, runtime: 24, animeFormat: 'Serie', status: 'viendo', rating: 5, bl: false, progress: 18, altTitle: '葬送のフリーレン', synopsis: 'Una maga elfa recorre el mundo tras la muerte de su héroe y aprende lo que significa el tiempo.', createdAt: now - day * 30 },
-        { id: 'w2', type: 'anime', title: 'Given', characters: [{ id: 'c3', name: 'Mafuyu Sato', fav: true }, { id: 'c4', name: 'Ritsuka Uenoyama' }], studio: 'Lerche', genre: 'Romance, Música', country: 'Japón', totalEpisodes: 11, runtime: 24, animeFormat: 'Serie', status: 'terminado', rating: 4.5, bl: true, progress: 11, synopsis: 'Una banda de música y un chico que canta para no olvidar.', createdAt: now - day * 28 },
+        { id: 'w2', type: 'anime', title: 'Given', characters: [{ id: 'c3', name: 'Mafuyu Sato', role: 'protagonista', fav: true }, { id: 'c4', name: 'Ritsuka Uenoyama', role: 'protagonista' }], studio: 'Lerche', genre: 'Romance, Música', country: 'Japón', totalEpisodes: 11, runtime: 24, animeFormat: 'Serie', status: 'terminado', rating: 4.5, bl: true, progress: 11, synopsis: 'Una banda de música y un chico que canta para no olvidar.', createdAt: now - day * 28 },
         { id: 'w3', type: 'anime', title: 'Jujutsu Kaisen', studio: 'MAPPA', actors: 'Junya Enoki', genre: 'Acción, Sobrenatural', country: 'Japón', totalEpisodes: 24, runtime: 24, animeFormat: 'Serie', status: 'terminado', rating: 4.5, bl: false, progress: 24, altTitle: '呪術廻戦', synopsis: 'Un estudiante se une a los hechiceros para enfrentarse a las maldiciones.', createdAt: now - day * 20 },
-        { id: 'w4', type: 'anime', title: 'Cowboy Bebop', characters: [{ id: 'c1', name: 'Spike Spiegel', fav: true }, { id: 'c2', name: 'Faye Valentine' }], studio: 'Sunrise', genre: 'Ciencia ficción, Acción', country: 'Japón', totalEpisodes: 26, runtime: 24, animeFormat: 'Serie', status: 'quiero ver', rating: 0, bl: false, progress: 0, synopsis: 'Cazarrecompensas en el espacio. Ejemplo para tu lista de pendientes.', createdAt: now - day * 6 }
+        { id: 'w4', type: 'anime', title: 'Cowboy Bebop', characters: [{ id: 'c1', name: 'Spike Spiegel', role: 'protagonista', fav: true }, { id: 'c2', name: 'Faye Valentine', role: 'secundario' }], studio: 'Sunrise', genre: 'Ciencia ficción, Acción', country: 'Japón', totalEpisodes: 26, runtime: 24, animeFormat: 'Serie', status: 'quiero ver', rating: 0, bl: false, progress: 0, synopsis: 'Cazarrecompensas en el espacio. Ejemplo para tu lista de pendientes.', createdAt: now - day * 6 }
     ];
     // Fechas de lectura de ejemplo, para que "Visionados" no empiece vacío
     const w1 = appData.works[0], w2 = appData.works[1], w3 = appData.works[2];
@@ -581,7 +581,7 @@ function changeProgress(id, delta) {
 const RENDERERS = {
     home: renderHome, books: renderBooks, persons: renderPersons, stats: renderStats,
     collections: renderCollections, notes: renderNotes, settings: renderSettings, extras: renderExtras, queue: renderQueue,
-    shelves: renderShelves, readings: renderReadings
+    shelves: renderShelves, readings: renderReadings, characters: renderCharacters
 };
 let currentPage = 'home';
 
