@@ -68,7 +68,7 @@ test('idioma: inglés y portugués para la interfaz, con fechas de su región', 
     await expect(page.locator('.sidebar [data-nav="books"] .label')).toHaveText('Animes');
     await expect(page.locator('#page-settings .page-title')).toContainText('Customize');
     await goTo(page, 'books');
-    await expect(page.locator('#page-books .page-subtitle')).toHaveText('Your personal reading library.');
+    await expect(page.locator('#page-books .page-subtitle')).toHaveText('Every story is a door to another world. Here is your anime collection.');
     expect(await page.evaluate(() => fmtDate('2026-10-04'))).toBe('4 Oct 2026');
     await reloadSaved(page);
     await expect(page.locator('.sidebar [data-nav="home"] .label')).toHaveText('Home');

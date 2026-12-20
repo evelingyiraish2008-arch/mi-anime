@@ -20,7 +20,7 @@ const I18N_ROWS = [
     ['Filtros', 'Filters', 'Filtros'], ['Seleccionar', 'Select', 'Selecionar'], ['Continuar', 'Continue', 'Continuar'], ['Tus favoritos', 'Your favorites', 'Seus favoritos'],
     ['Agregados recientemente', 'Recently added', 'Adicionados recentemente'], ['Etiquetas más populares', 'Most used tags', 'Tags mais usadas'],
     ['Ver calendario →', 'See calendar →', 'Ver calendário →'], ['Más estadísticas →', 'More statistics →', 'Mais estatísticas →'],
-    ['Tu colección de anime.', 'Your personal reading library.', 'Sua lista pessoal de leituras.'],
+    ['Cada historia es una puerta a otro mundo. Aquí está tu colección de anime.', 'Every story is a door to another world. Here is your anime collection.', 'Cada história é uma porta para outro mundo. Aqui está sua coleção de anime.'],
     ['Explora y organiza todas tus series a tu manera.', 'Explore and organize all your shows your way.', 'Explore e organize todas as suas séries do seu jeito.'],
     ['Tu colección de animes con seguimiento de episodios.', 'Your anime collection with episode tracking.', 'Sua coleção de animes com acompanhamento de episódios.'],
     ['Tu colección de animes con seguimiento de episodios.', 'Your anime collection with chapter tracking.', 'Sua coleção de animes com acompanhamento de episodios.'],

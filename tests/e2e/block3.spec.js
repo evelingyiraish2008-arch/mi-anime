@@ -18,6 +18,8 @@ test('estantería: marcapáginas con el progreso, la marca de releer y la portad
     const touch = await page.evaluate(() => matchMedia('(hover: none)').matches);
     const peek = page.locator('#spinePeek');
     if (touch) {
+        await w1.scrollIntoViewIfNeeded();
+        await page.evaluate(() => window.scrollBy(0, -160)); // el lomo entero a la vista: así el 2.º toque no desplaza la página
         await w1.tap();
         await expect(peek).toBeVisible();
         await expect(peek).toContainText("Frieren");

@@ -264,6 +264,7 @@ function workCard(w, opts = {}) {
       </div>
       <div class="card-body">
         <h4 class="card-title">${w.favorite ? '<span class="fav">♥</span>' : ''}<span class="t">${esc(w.title)}</span></h4>
+        ${/[\u3040-\u30ff\u4e00-\u9fff]/.test(w.altTitle || '') ? `<div class="card-jp">${esc(w.altTitle)}</div>` : ''}
         ${cardHides('subtitle') ? '' : `<div class="card-sub">${esc(getSubtitle(w))}</div>`}
         ${opts.compact ? '' : `<div class="card-meta">${cardHides('stars') ? '' : `<span class="stars">${getStars(w.rating)}</span>`}${w.spicy && !cardHides('spicy') ? `<span title="Spicy">🌶️${w.spicy}</span>` : ''}${w.sadness && !cardHides('sadness') ? `<span title="Tristeza">💧${w.sadness}</span>` : ''}</div>`}
         <div class="card-actions-list">
@@ -304,7 +305,28 @@ function renderBooks() {
     });
     list = filterByDate(list, val('booksDateFilter'));
     renderSavedViews('books');
+    renderLibrarySummary();
     renderGrid('booksGrid', sortWorks(list, val('booksSort')), ['🎌', 'No hay animes aquí', 'Prueba con otros filtros o agrega un anime nuevo.', 'anime'], 'booksCount', 'books');
+}
+
+/** Resumen de la biblioteca: franja de totales y panel lateral (estados, géneros, estudios). */
+function renderLibrarySummary() {
+    const all = getWorksByType('anime');
+    const n = s => all.filter(w => w.status === s).length;
+    const parts = [['viendo', 'Viendo', 'var(--sakura)'], ['terminado', 'Terminados', '#7aa874'], ['quiero ver', 'Por ver', 'var(--gold)'], ['para rever', 'Para rever', '#8f7bb5'], ['abandonado', 'Abandonados', 'var(--text-faint)']];
+    $('libStrip').innerHTML = `<div class="lib-stat"><b>${all.length}</b><span>Animes</span></div>` +
+        parts.map(([k, l]) => `<div class="lib-stat"><b>${n(k)}</b><span>${l}</span></div>`).join('');
+    let acc = 0;
+    const stops = all.length ? parts.map(([k, , c]) => { const from = acc; acc += n(k) / all.length * 100; return `${c} ${from}% ${acc}%`; }).join(', ') : 'var(--border-medium) 0 100%';
+    const count = (get) => { const m = {}; all.forEach(w => get(w).forEach(x => { x = String(x).trim(); if (x) m[x] = (m[x] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+    const genres = count(w => String(w.genre || '').split(',')).slice(0, 5);
+    const studios = count(w => [w.studio]).slice(0, 4);
+    $('libAside').innerHTML = `
+        <div class="lib-card"><h4>Resumen</h4>
+            <div class="lib-donut" style="background:conic-gradient(${stops})"><span><b>${all.length}</b>total</span></div>
+            <ul class="lib-legend">${parts.map(([k, l, c]) => `<li><i style="background:${c}"></i>${l}<b>${n(k)}</b></li>`).join('')}</ul></div>
+        <div class="lib-card"><h4>Géneros más vistos</h4>${genres.length ? barList(genres.map(([label, value]) => ({ label, value })), { empty: '' }) : '<p class="muted">Añade géneros a tus animes.</p>'}</div>
+        <div class="lib-card"><h4>Estudios destacados</h4>${studios.length ? `<ul class="lib-legend">${studios.map(([s, c]) => `<li>${esc(s)}<b>${c}</b></li>`).join('')}</ul>` : '<p class="muted">Aún no hay estudios.</p>'}</div>`;
 }
 
 function populateCountryFilter(selectId, items) {
@@ -1256,6 +1278,7 @@ function renderDetail(fresh = false) {
             ${w.bl ? '<span class="chip chip-pink">💖 BL</span>' : ''}
           </div>
           <h2 class="detail-title">${esc(w.title)}</h2>
+          ${/[\u3040-\u30ff\u4e00-\u9fff]/.test(w.altTitle || '') ? `<div class="detail-jp">${esc(w.altTitle)}</div>` : ''}
           <div class="detail-subtitle">${esc(getSubtitle(w))}</div>
         </div>
       </div>

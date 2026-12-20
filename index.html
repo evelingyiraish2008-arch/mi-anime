@@ -146,7 +146,7 @@
             <!-- LIBROS -->
             <section class="page-view" id="page-books">
                 <div class="page-header">
-                    <div><h1 class="page-title">🎌 Animes</h1><p class="page-subtitle">Tu colección de anime.</p></div>
+                    <div><h1 class="page-title">Tu biblioteca</h1><p class="page-jp" aria-hidden="true">あなたのライブラリ</p><p class="page-subtitle">Cada historia es una puerta a otro mundo. Aquí está tu colección de anime.</p></div>
                     <div class="header-actions">
                         <button class="btn btn-secondary" data-act="select-mode" title="Elegir varios animes">☑️ Seleccionar</button>
                         <div class="search-box"><span aria-hidden="true">🔍</span><input type="search" id="booksSearch" placeholder="Título, estudio o etiqueta…" data-render="books"></div>
@@ -169,9 +169,13 @@
                     <select class="filter-select" id="booksDateFilter" data-render="books" aria-label="Fechas"><option value="any">📅 Fechas: cualquiera</option><option value="m">Este mes</option><option value="3m">Últimos 3 meses</option><option value="y">Este año</option><option value="py">Año pasado</option></select>
                 </div>
                 <div class="saved-views" data-saved-views="books"></div>
-                <div class="section">
-                    <div class="section-header"><h3 class="section-title">🎌 Estantería <span class="muted" id="booksCount"></span></h3></div>
-                    <div class="card-grid" id="booksGrid"></div>
+                <div class="lib-strip" id="libStrip"></div>
+                <div class="lib-layout">
+                    <div class="section">
+                        <div class="section-header"><h3 class="section-title">Estantería <span class="muted" id="booksCount"></span></h3></div>
+                        <div class="card-grid" id="booksGrid"></div>
+                    </div>
+                    <aside class="lib-aside" id="libAside" aria-label="Resumen de tu biblioteca"></aside>
                 </div>
             </section>
 
