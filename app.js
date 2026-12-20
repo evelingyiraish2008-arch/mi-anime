@@ -591,6 +591,10 @@ function navigateTo(page, { push = true } = {}) {
     if (selecting && page !== currentPage) { selecting = false; selection.clear(); document.body.classList.remove('is-selecting'); renderBulkBar(); }
     currentPage = page;
     document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.nav === page));
+    const tabs = ['home', 'books', 'characters', 'readings'];
+    document.querySelectorAll('.tabbar .tab[data-nav]').forEach(el => el.classList.toggle('active', el.dataset.nav === page));
+    const moreTab = document.querySelector('.tabbar .tab-more'); if (moreTab) moreTab.classList.toggle('active', !tabs.includes(page));
+    document.body.classList.remove('more-open');
     document.querySelectorAll('.page-view').forEach(el => el.classList.toggle('active', el.id === 'page-' + page));
     if (push && location.hash !== '#' + page) history.replaceState(null, '', '#' + page);
     $('main').scrollTop = 0;
@@ -1358,10 +1362,12 @@ function renderCollections() {
     }
     list.innerHTML = appData.collections.map(c => {
         const works = collectionWorks(c);
-        const mosaic = works.slice(0, 4);
+        const fan = works.slice(0, 3);
+        const hue = ([...String(c.id)].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) % 360, 7) % 70 + 335) % 360;
+        const eps = works.reduce((s, w) => s + (Number(w.totalEpisodes) || 0), 0);
         return `
-        <article class="collection-card" data-coll="${c.id}" tabindex="0">
-          <div class="collection-mosaic ${c.banner ? 'has-banner' : ''}">${c.banner ? img(c.banner, 'banner', c.name) : mosaic.length ? mosaic.map(w => img(w.image, w.type, w.title)).join('') + '<span></span>'.repeat(4 - mosaic.length) : '<div class="ph">🗂️</div>'}</div>
+        <article class="collection-card album" data-coll="${c.id}" tabindex="0" style="--hue:${hue}">
+          <div class="collection-mosaic ${c.banner ? 'has-banner' : ''}">${c.banner ? img(c.banner, 'banner', c.name) : fan.length ? `<div class="album-fan n${fan.length}">${fan.map(w => img(w.image, w.type, w.title)).join('')}</div>` : '<div class="ph">🗂️</div>'}<span class="album-count">${works.length} ${works.length === 1 ? 'anime' : 'animes'}${eps ? ' · ' + eps + ' eps' : ''}</span></div>
           <div class="collection-info">
             <h4><span>${isSmart(c) ? '✨ ' : ''}${esc(c.name)}</span><span class="chip chip-muted">${works.length}</span></h4>
             <p>${esc(c.description || (isSmart(c) ? describeQuery(c.query) : ''))}</p>
@@ -2130,6 +2136,8 @@ document.addEventListener('click', e => {
         handleAction(act.dataset.act, holder ? holder.dataset.id : null, act);
         return;
     }
+    if (t.closest('.tab-more')) { document.body.classList.toggle('more-open'); return; }
+    if (t.closest('.more-scrim')) { document.body.classList.remove('more-open'); return; }
     const nav = t.closest('[data-nav]');
     if (nav) { navigateTo(nav.dataset.nav); return; }
     const open = t.closest('[data-open]');

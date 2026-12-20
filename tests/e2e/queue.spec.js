@@ -84,7 +84,7 @@ test('Qué ver: Maratón dice qué cabe en tus horas y las parecidas explican el
 
 test('Qué ver: atajo G Q, vacía muestra ayuda y sale en el menú', async ({ page }) => {
     const errors = await openApp(page);
-    await expect(page.locator('.sidebar [data-nav="queue"]')).toBeVisible();
+    await expect(page.locator('.sidebar [data-nav="queue"]')).toHaveCount(1);
     await page.evaluate(() => { appData.works = []; saveData(); refreshView(); });
     await page.keyboard.press('g');
     await page.keyboard.press('q');

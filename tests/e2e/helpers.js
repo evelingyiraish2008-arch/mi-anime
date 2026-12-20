@@ -20,7 +20,9 @@ async function waitReady(page) {
 
 /** Navega con la barra lateral (o la barra inferior en móvil). */
 async function goTo(page, name) {
-    await page.locator(`.sidebar [data-nav="${name}"]`).first().click();
+    const item = page.locator(`.sidebar [data-nav="${name}"]`).first();
+    if (!(await item.isVisible())) await page.locator('.tabbar .tab-more').click(); // móvil: el menú completo está en «Más»
+    await item.click();
     await expect(page.locator(`#page-${name}`)).toHaveClass(/active/);
 }
 
