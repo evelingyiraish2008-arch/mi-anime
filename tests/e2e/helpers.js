@@ -23,6 +23,7 @@ async function goTo(page, name) {
     const item = page.locator(`.sidebar [data-nav="${name}"]`).first();
     if (!(await item.isVisible())) await page.locator('.tabbar .tab-more').click(); // móvil: el menú completo está en «Más»
     await item.click();
+    if (page.viewportSize().width > 760) await page.mouse.move(700, 450); // el raíl lateral se despliega al pasar el ratón: lo soltamos
     await expect(page.locator(`#page-${name}`)).toHaveClass(/active/);
 }
 
