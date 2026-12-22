@@ -600,11 +600,41 @@ function navigateTo(page, { push = true } = {}) {
     $('main').scrollTop = 0;
     if (window.innerWidth <= 760) window.scrollTo(0, 0);
     RENDERERS[page]();
+    applySectionArt();
     translateIfNeeded();
+}
+
+/** Cada sección elige su propia imagen entre tus animes (banner si lo hay, si no portada); sin imágenes, la luna. */
+const SECTION_ART_RULES = {
+    books: ws => ws.slice().sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0)),
+    characters: ws => ws.slice().sort((a, b) => (b.characters || []).length - (a.characters || []).length),
+    readings: ws => ws.slice().sort((a, b) => String(b.endDate || b.startDate || '').localeCompare(String(a.endDate || a.startDate || ''))),
+    stats: ws => ws.filter(w => w.status === 'terminado').sort((a, b) => (Number(b.totalEpisodes) || 0) - (Number(a.totalEpisodes) || 0)),
+    queue: ws => ws.filter(w => w.status === 'quiero ver').concat(ws),
+    persons: ws => ws.slice().sort((a, b) => (b.personIds || []).length - (a.personIds || []).length),
+    collections: ws => { const c = appData.collections.find(x => x.banner); return (c ? [{ banner: c.banner }] : []).concat(ws.slice().reverse()); },
+    notes: ws => ws.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+    extras: ws => ws.slice().reverse(),
+    shelves: ws => ws.filter(w => w.status === 'viendo').concat(ws)
+};
+function applySectionArt() {
+    const works = appData.works.filter(w => !w.trashedAt && (w.banner || w.image));
+    const used = new Set();
+    Object.entries(SECTION_ART_RULES).forEach(([page, rule]) => {
+        const head = document.querySelector(`#page-${page} > .page-header`);
+        if (!head) return;
+        const list = rule(works);
+        const pick = list.find(w => !used.has(w.banner || w.image) && w.banner) || list.find(w => !used.has(w.banner || w.image)) || list[0];
+        const src = pick && (pick.banner || pick.image);
+        if (!src) { head.style.removeProperty('--art'); return; }
+        used.add(src);
+        head.style.setProperty('--art', cssUrl(resolveImageSrc(src)));
+    });
 }
 function refreshView() {
     const progressBefore = snapshotProgress();
     RENDERERS[currentPage]();
+    applySectionArt();
     renderSidebar();
     if (currentDetailId) renderDetail();
     animateProgress(progressBefore);

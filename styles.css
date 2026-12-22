@@ -2393,7 +2393,7 @@ h1, h2, h3, .page-title, .hero-title, .detail-title, .section-title, .modal-titl
 
 /* ===== BIBLIOTECA ===== */
 #page-books > .page-header { position: relative; padding: 34px 32px 26px; margin: -4px 0 18px; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; align-items: flex-end;
-    background: linear-gradient(90deg, rgba(8, 6, 10, .94) 0%, rgba(8, 6, 10, .6) 55%, rgba(8, 6, 10, .25) 100%), url('assets/hero-moon.jpg') center 40% / cover; }
+    background: linear-gradient(90deg, rgba(8, 6, 10, .94) 0%, rgba(8, 6, 10, .6) 55%, rgba(8, 6, 10, .25) 100%), var(--art, url('assets/hero-moon.jpg')) center 40% / cover; }
 #page-books > .page-header::after { display: none; }
 #page-books .page-title, #page-books .page-subtitle, #page-books .page-jp { color: #f1e6dc; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
 #page-books .page-title { font-size: 52px; }
@@ -2446,7 +2446,7 @@ details.expandable > summary { font-family: var(--serif); font-size: 17px; font-
 
 /* ===== PERSONAJES ===== */
 #page-characters > .page-header { position: relative; padding: 34px 32px 26px; margin: -4px 0 18px; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; align-items: flex-end;
-    background: linear-gradient(90deg, rgba(8, 6, 10, .95) 0%, rgba(8, 6, 10, .62) 55%, rgba(8, 6, 10, .3) 100%), url('assets/hero-moon.jpg') center 70% / cover; }
+    background: linear-gradient(90deg, rgba(8, 6, 10, .95) 0%, rgba(8, 6, 10, .62) 55%, rgba(8, 6, 10, .3) 100%), var(--art, url('assets/hero-moon.jpg')) center 70% / cover; }
 #page-characters > .page-header::after { display: none; }
 #page-characters .page-title, #page-characters .page-subtitle, #page-characters .page-jp { color: #f1e6dc; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
 #page-characters .page-title { font-size: 52px; }
@@ -2479,7 +2479,7 @@ details.expandable > summary { font-family: var(--serif); font-size: 17px; font-
 
 /* ===== VISIONADOS ===== */
 #page-readings > .page-header { position: relative; padding: 34px 32px 26px; margin: -4px 0 18px; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden;
-    background: linear-gradient(90deg, rgba(8, 6, 10, .95) 0%, rgba(8, 6, 10, .62) 55%, rgba(8, 6, 10, .3) 100%), url('assets/hero-moon.jpg') center 40% / cover; }
+    background: linear-gradient(90deg, rgba(8, 6, 10, .95) 0%, rgba(8, 6, 10, .62) 55%, rgba(8, 6, 10, .3) 100%), var(--art, url('assets/hero-moon.jpg')) center 40% / cover; }
 #page-readings > .page-header::after { display: none; }
 #page-readings .page-title, #page-readings .page-subtitle { color: #f1e6dc; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
 #page-readings .page-title { font-size: 52px; }
@@ -2505,7 +2505,7 @@ details.expandable > summary { font-family: var(--serif); font-size: 17px; font-
 
 /* ===== CABECERAS CINEMATOGRÁFICAS (resto de páginas) ===== */
 #page-stats > .page-header, #page-collections > .page-header, #page-persons > .page-header, #page-queue > .page-header, #page-notes > .page-header, #page-settings > .page-header, #page-extras > .page-header, #page-shelves > .page-header { position: relative; padding: 30px 32px 24px; margin: -4px 0 18px; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden;
-    background: linear-gradient(90deg, rgba(8, 6, 10, .95) 0%, rgba(8, 6, 10, .62) 55%, rgba(8, 6, 10, .3) 100%), url('assets/hero-moon.jpg') center 50% / cover; }
+    background: linear-gradient(90deg, rgba(8, 6, 10, .95) 0%, rgba(8, 6, 10, .62) 55%, rgba(8, 6, 10, .3) 100%), var(--art, url('assets/hero-moon.jpg')) center 50% / cover; }
 #page-stats > .page-header::after, #page-collections > .page-header::after, #page-persons > .page-header::after, #page-queue > .page-header::after, #page-notes > .page-header::after, #page-settings > .page-header::after, #page-extras > .page-header::after, #page-shelves > .page-header::after { display: none; }
 #page-stats .page-title, #page-collections .page-title, #page-persons .page-title, #page-queue .page-title, #page-notes .page-title, #page-settings .page-title, #page-extras .page-title, #page-shelves .page-title { font-size: 46px; color: #f1e6dc; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
 #page-stats .page-subtitle, #page-collections .page-subtitle, #page-persons .page-subtitle, #page-queue .page-subtitle, #page-notes .page-subtitle, #page-settings .page-subtitle, #page-extras .page-subtitle, #page-shelves .page-subtitle { color: #d8c4b8; max-width: 480px; text-shadow: 0 2px 10px rgba(0, 0, 0, .6); }

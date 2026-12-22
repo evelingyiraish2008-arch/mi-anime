@@ -203,3 +203,17 @@ test('las notas de ejemplo no aparecen como editadas en 1970', async ({ page }) 
     await expect(page.locator('#notesList')).not.toContainText('1970');
     await expect(page.locator('#notesList')).not.toContainText('Editada');
 });
+
+test('cada sección elige su propia imagen entre tus animes', async ({ page }) => {
+    const errors = await openApp(page);
+    await page.evaluate(() => {
+        const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        appData.works.forEach((w, i) => { w.banner = px + '#b' + i; });
+        saveData(); navigateTo('books');
+    });
+    const art = async p => { await page.evaluate(n => navigateTo(n), p); return page.locator(`#page-${p} > .page-header`).evaluate(e => e.style.getPropertyValue('--art')); };
+    const a = await art('books'), b = await art('characters'), c = await art('readings');
+    expect([a, b, c].every(x => x.includes('data:image'))).toBe(true);
+    expect(new Set([a, b, c]).size).toBe(3); // no se repite la misma imagen en secciones seguidas
+    expect(errors).toEqual([]);
+});
