@@ -1639,6 +1639,7 @@ function kpi(label, value, delta = '', trend = '') {
     return `<div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div>${delta ? `<div class="kpi-delta ${trend}">${esc(delta)}</div>` : ''}</div>`;
 }
 function renderStats() {
+    renderStatsDash();
     const works = appData.works;
     const now = Date.now();
     const year = new Date(now).getFullYear();

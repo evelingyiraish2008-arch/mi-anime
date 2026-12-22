@@ -55,6 +55,7 @@ const APP_SHELL = [
     './recientes.js',
     './queue.js',
     './animepage.js',
+    './statsdash.js',
     './characters.js',
     './web.js',
     './extras.js',

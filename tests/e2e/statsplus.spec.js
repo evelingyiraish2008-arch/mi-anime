@@ -40,3 +40,16 @@ test('tu año en Mi Anime: historia, navegación e imagen para descargar', async
     await page.keyboard.press('Escape');
     await expect(page.locator('#wrapped')).toBeHidden();
 });
+
+test('panel principal de estadísticas: periodo, top 5 y exportar', async ({ page }) => {
+    const errors = await openApp(page);
+    await page.evaluate(() => navigateTo('stats'));
+    await expect(page.locator('#statsDash .sd-kpi')).toHaveCount(6);
+    await page.locator('[data-act="dash-range"][data-id="3m"]').click();
+    await expect(page.locator('[data-act="dash-range"][data-id="3m"]')).toHaveClass(/is-on/);
+    await page.locator('[data-act="dash-top"][data-id="rated"]').click();
+    await expect(page.locator('.sd-top-row').first()).toContainText('Frieren');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="stats-export"]')]);
+    expect(download.suggestedFilename()).toContain('.csv');
+    expect(errors).toEqual([]);
+});
