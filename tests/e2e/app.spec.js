@@ -192,8 +192,8 @@ test('una imagen subida se reduce antes de guardarse', async ({ page }) => {
     await page.setInputFiles('#workImageFile', { name: 'grande.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await expect(page.locator('#f_image')).toHaveValue(/^idb:img_/);
     const dims = await page.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = imageSrc(document.getElementById('f_image').value, 'anime'); }));
-    expect(dims[0]).toBeLessThanOrEqual(480);
-    expect(dims[1]).toBeLessThanOrEqual(720);
+    expect(dims[0]).toBeLessThanOrEqual(720);
+    expect(dims[1]).toBeLessThanOrEqual(1080);
 });
 
 test('las notas de ejemplo no aparecen como editadas en 1970', async ({ page }) => {

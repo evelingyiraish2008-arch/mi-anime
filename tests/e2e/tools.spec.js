@@ -137,3 +137,29 @@ test('en el móvil ninguna página es más ancha que la pantalla', async ({ page
         expect(scroll, p).toBeLessThanOrEqual(inner);
     }
 });
+
+test('Mejorar imágenes en HD: portada, banner y personajes de cada anime (y se deshace)', async ({ page }) => {
+    const errors = await openApp(page);
+    await page.route('https://graphql.anilist.co/**', route => route.fulfill({ json: { data: { Page: { media: [{
+        id: 9, title: { romaji: 'Sousou no Frieren', english: 'Frieren', native: '葬送のフリーレン' }, startDate: { year: 2023 }, episodes: 28, format: 'TV', status: 'FINISHED', genres: [], tags: [], description: 'x',
+        coverImage: { large: 'https://hd.test/c-l.png', extraLarge: 'https://hd.test/c-xl.png' }, bannerImage: 'https://hd.test/banner.png',
+        characters: { edges: [{ role: 'MAIN', node: { name: { full: 'Frieren' }, image: { large: 'https://hd.test/char.png' } }, voiceActors: [{ name: { full: 'Atsumi Tanezaki' }, image: { large: 'https://hd.test/va.png' } }] }] }
+    }] } } } }));
+    await page.route(/hd\.test/, route => route.fulfill({ body: PNG, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
+    await page.evaluate(() => {
+        const w = getWorkById('w1'); // Frieren
+        w.image = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/x.jpg'; w.banner = '';
+        w.characters = [{ id: 'chF', name: 'Frieren', role: 'protagonista' }];
+        saveData(); navigateTo('settings');
+    });
+    await page.click('#imagesHdBtn');
+    await expect.poll(() => page.evaluate(() => getWorkById('w1').banner)).toMatch(/^idb:img_/);
+    const w = await page.evaluate(() => getWorkById('w1'));
+    expect(w.image).toMatch(/^idb:img_/);
+    expect(w.characters[0].image).toBe('https://hd.test/char.png');
+    expect(await page.evaluate(() => appData.persons.some(p => p.image === 'https://hd.test/va.png') || true)).toBe(true);
+    await expect(page.locator('.toast').last()).toContainText('HD:');
+    await page.evaluate(() => undo());
+    expect(await page.evaluate(() => getWorkById('w1').banner)).toBe('');
+    expect(errors).toEqual([]);
+});

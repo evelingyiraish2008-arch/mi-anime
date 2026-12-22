@@ -609,3 +609,74 @@ FEATURE_ACTIONS['auto-enrich-toggle'] = () => {
     showToast(appData.settings.autoEnrich === false ? '🔄 Puesta al día automática desactivada' : '🔄 Puesta al día automática activada');
 };
 
+
+
+// ============================================================
+// 3. IMÁGENES EN HD PARA CADA SECCIÓN
+//    Portada (póster) · banner (héroe, cabeceras y fichas) · personajes · actores de voz
+// ============================================================
+let hdRun = false;
+const hdKey = s => norm(String(s || '').replace(/\(.*?\)|[:·\-–—].*$/g, ''));
+/** ¿Esta imagen conviene sustituirla? Solo las que faltan o son enlaces pequeños; lo que subiste tú no se toca. */
+function isLowRes(src) {
+    if (!src) return true;
+    if (!/^https?:/i.test(src)) return false;
+    return /\/(small|medium)\/|[_-](s|m|small|medium|thumb)\.(jpe?g|png|webp)|w(92|185|342)\//i.test(src);
+}
+function bestHdMatch(w, results) {
+    const keys = [w.title, ...String(w.altTitle || '').split('·')].map(hdKey).filter(Boolean);
+    const scored = results.map(r => {
+        const names = [r.title, ...String(r.altTitle || '').split('·')].map(hdKey).filter(Boolean);
+        let s = names.some(n => keys.includes(n)) ? 10 : names.some(n => keys.some(k => k && (n.includes(k) || k.includes(n)))) ? 5 : 0;
+        if (Number(w.year) && Number(r.year) === Number(w.year)) s += 2;
+        return { r, s };
+    }).sort((a, b) => b.s - a.s);
+    return scored[0] && scored[0].s >= 5 ? scored[0].r : null;
+}
+async function saveRemoteImage(url, kind) {
+    try {
+        const res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const local = URL.createObjectURL(await res.blob());
+        try { return await store.saveImage(await compressImage(local, kind)); } finally { URL.revokeObjectURL(local); }
+    } catch (e) { return url; } // si el servidor no deja descargarla, se guarda el enlace
+}
+FEATURE_ACTIONS['images-hd'] = async () => {
+    if (hdRun) return;
+    const todo = appData.works.filter(w => !w.trashedAt && !isLocked(w) && (isLowRes(w.image) || !w.banner || (w.characters || []).some(c => !c.image) || !w.metaHd));
+    if (!todo.length) { showToast('✨ Todas tus imágenes ya están en HD'); return; }
+    hdRun = true; renderSettings();
+    showToast(`🖼️ Buscando imágenes HD de ${todo.length} ${todo.length === 1 ? 'anime' : 'animes'}…`, 'info', 4000);
+    const patches = [];
+    let failed = 0;
+    for (const w of todo) {
+        try {
+            const { results } = await searchMetadata('anime', w.title);
+            const r = bestHdMatch(w, results);
+            if (!r) { failed++; continue; }
+            const p = { id: w.id, name: w.title, chars: {}, persons: {} };
+            if (isLowRes(w.image) && (r.coverLarge || r.cover)) p.image = await saveRemoteImage(r.coverLarge || r.cover, 'poster');
+            if (!w.banner && r.banner) p.banner = await saveRemoteImage(r.banner, 'banner');
+            (w.characters || []).filter(c => !c.image).forEach(c => {
+                const hit = (r.people || []).find(x => x.character && norm(x.character) === norm(c.name));
+                if (hit && hit.characterImage) p.chars[c.id] = hit.characterImage;
+            });
+            (r.people || []).forEach(x => { const pe = appData.persons.find(q => norm(q.name) === norm(x.name)); if (pe && !pe.image && x.image) p.persons[pe.id] = x.image; });
+            patches.push(p);
+        } catch (e) { failed++; }
+    }
+    hdRun = false;
+    if (!patches.length) { renderSettings(); showToast(`No encontré imágenes nuevas${failed ? ` (${failed} sin coincidencia o sin conexión)` : ''}`, 'error', 4500); return; }
+    const sum = f => patches.reduce((n, p) => n + f(p), 0);
+    const msg = `🖼️ HD: ${sum(p => (p.image ? 1 : 0))} portadas · ${sum(p => (p.banner ? 1 : 0))} banners · ${sum(p => Object.keys(p.chars).length)} personajes · ${sum(p => Object.keys(p.persons).length)} actores${failed ? ` · ${failed} sin resultado` : ''}`;
+    mutate(() => patches.forEach(p => {
+        const w = getWorkById(p.id);
+        if (!w) return;
+        if (p.image) w.image = p.image;
+        if (p.banner) w.banner = p.banner;
+        w.metaHd = true;
+        (w.characters || []).forEach(c => { if (p.chars[c.id]) c.image = p.chars[c.id]; });
+        Object.entries(p.persons).forEach(([id, url]) => { const pe = getPersonById(id); if (pe && !pe.image) pe.image = url; });
+    }), msg, { label: 'Mejorar imágenes en HD' });
+    renderSettings();
+};

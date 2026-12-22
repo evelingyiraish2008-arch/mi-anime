@@ -72,6 +72,7 @@ const ANILIST_QUERY = `query ($q: String, $type: MediaType) {
       genres
       tags { name rank isGeneralSpoiler }
       coverImage { large extraLarge }
+      bannerImage
       studios(isMain: true) { nodes { name } }
       staff(perPage: 14) { edges { role node { name { full } image { large } } } }
       characters(perPage: 16, sort: [ROLE, RELEVANCE]) { edges { role node { name { full } image { large } } voiceActors(language: JAPANESE) { name { full } image { large } } } }
@@ -101,7 +102,7 @@ function parseAniList(json) {
             year: (m.startDate || {}).year || m.seasonYear || '', airStatus: STATUS_ES[m.status] || '', animeFormat: FORMAT_ES[m.format] || '',
             runtime: Number(m.duration) || '', basedOn: basedOnEs(m.source), score: scoreOf(m.averageScore, 100), officialUrl: cleanUrl(m.siteUrl),
             synopsis: stripHtml(m.description).slice(0, 1500),
-            cover: (m.coverImage || {}).large || '', coverLarge: (m.coverImage || {}).extraLarge || (m.coverImage || {}).large || '',
+            cover: (m.coverImage || {}).large || '', coverLarge: (m.coverImage || {}).extraLarge || (m.coverImage || {}).large || '', banner: httpsUrl(m.bannerImage || ''),
             country: COUNTRY_ES[m.countryOfOrigin] || '', totalEpisodes: m.episodes || 0,
             studio: (((m.studios || {}).nodes || [])[0] || {}).name || '',
             actors: cast.map(e => e.voiceActors[0].name.full).join(', '), directors: dirs.map(e => e.node.name.full).join(', '),
