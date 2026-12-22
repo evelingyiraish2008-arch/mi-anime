@@ -263,15 +263,34 @@
             </section>
 
             <section class="page-view" id="page-queue">
-                <div class="page-header">
-                    <div><h1 class="page-title">Qué ver</h1><p class="page-jp" aria-hidden="true">次に観る</p><p class="page-subtitle">Tu cola, ordenada a tu gusto. Y si no sabes qué elegir, que te sorprenda.</p></div>
+                <div class="page-header qv-header">
+                    <div><h1 class="page-title">Qué ver <span class="qv-flower">❀</span></h1><p class="page-jp" aria-hidden="true">次に観る</p><p class="page-subtitle">Encuentra tu próximo anime perfecto.</p><p class="qv-sub2">Recomendaciones personalizadas según tu estado de ánimo, el tiempo que tienes y lo que te gusta.</p></div>
+                    <div class="qv-tools">
+                        <label class="qv-search"><span aria-hidden="true">🔍</span><input type="search" id="qvSearch" placeholder="Buscar anime, género, estudio…" aria-label="Buscar en las recomendaciones" autocomplete="off"></label>
+                        <button class="qv-btn" data-nav="books">⚙ Filtros avanzados</button>
+                        <button class="qv-btn" data-act="surprise-go">♡ Sorpréndeme</button>
+                    </div>
                 </div>
-                <div class="section"><div class="section-header"><h3 class="section-title">🎲 Sorpréndeme</h3></div><div id="queueSurprise"></div></div>
-                <div class="section"><div class="section-header"><h3 class="section-title">📋 Mi cola <span class="muted" id="queueCount"></span></h3><span class="muted" style="font-size:12px;color:var(--text-muted)">Sube y baja para decidir qué va primero</span></div><div id="queueList"></div></div>
-                <div class="section"><div class="section-header"><h3 class="section-title">⏱️ Maratón</h3></div>
-                    <label class="field" style="max-width:260px"><span>¿Cuántas horas tienes?</span><input type="number" class="text-input" id="marathonHours" min="0.5" max="24" step="0.5" value="3"></label>
-                    <div id="marathonBody" style="margin-top:10px"></div></div>
-                <div class="section"><div class="section-header"><h3 class="section-title">💡 Parecidas a lo que te gustó</h3></div><div id="queueSimilar"></div></div>
+                <div class="qv-mood"><h3>¿Cómo te sientes hoy?</h3><div class="qv-chips" id="qvMoods"></div></div>
+                <div class="qv-grid">
+                    <div class="qv-main">
+                        <section class="qv-block"><header><h3>Recomendado para ti</h3><small id="qvRecSub">Basado en tu historial y valoraciones</small><button class="qv-link" data-nav="books">Ver todo</button></header><div class="qv-rail" id="qvRec"></div></section>
+                        <section class="qv-block"><header><h3>Según el tiempo que tienes</h3><small>Historias que se adaptan a tu momento</small></header><div class="qv-times" id="qvTimes"></div></section>
+                        <section class="qv-block"><header><h3>Descubre algo nuevo</h3><small>Recomendaciones basadas en tus favoritos</small></header><div id="queueSimilar"></div></section>
+                        <section class="qv-block"><header><h3>Mi cola <span class="muted" id="queueCount"></span></h3><small>Sube y baja para decidir qué va primero</small></header><div id="queueList"></div></section>
+                        <section class="qv-block"><header><h3>Maratón</h3></header>
+                            <label class="field" style="max-width:260px"><span>¿Cuántas horas tienes?</span><input type="number" class="text-input" id="marathonHours" min="0.5" max="24" step="0.5" value="3"></label>
+                            <div id="marathonBody" style="margin-top:10px"></div></section>
+                        <p class="qv-foot">Cada anime es una puerta a otro mundo. ¿Cuál abrirás hoy?</p>
+                    </div>
+                    <aside class="qv-side">
+                        <section class="qv-card" id="queueSurprise"></section>
+                        <section class="qv-card"><h3>Tus mejor valoradas</h3><small>Lo que más has disfrutado</small><div id="qvTrend"></div></section>
+                        <section class="qv-card"><header><h3>Temporada actual</h3></header><small>Lo que sigue en emisión</small><div class="qv-season" id="qvSeason"></div></section>
+                        <section class="qv-card qv-dice"><div><h3>Sorpréndeme</h3><small>Déjalo en nuestras manos</small><button class="qv-btn" data-act="surprise-go">✦ Sorpréndeme</button></div><span aria-hidden="true">🎲</span></section>
+                        <section class="qv-card qv-lost"><h3>¿No sabes qué ver?</h3><small>Cuéntanos qué te gusta y te ayudamos a encontrar tu próxima obsesión.</small><button class="qv-btn" data-act="open-palette">Ir al buscador inteligente →</button></section>
+                    </aside>
+                </div>
             </section>
 
             <!-- ESTADÍSTICAS -->

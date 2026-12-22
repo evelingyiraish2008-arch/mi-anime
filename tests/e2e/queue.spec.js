@@ -95,3 +95,19 @@ test('Qué ver: atajo G Q, vacía muestra ayuda y sale en el menú', async ({ pa
     await expect(page.locator('#queueSurprise')).toContainText('nada en la cola que encaje');
     expect(errors).toEqual([]);
 });
+
+test('Qué ver: chips de ánimo, tarjetas recomendadas y franjas de tiempo', async ({ page }) => {
+    const errors = await openApp(page);
+    await seed(page);
+    await goTo(page, 'queue');
+    await expect(page.locator('#qvMoods .qv-chip').first()).toBeVisible();
+    await page.locator('#qvMoods [data-id="llorar"]').click();
+    await expect(page.locator('#qvMoods [data-id="llorar"]')).toHaveClass(/is-on/);
+    await expect(page.locator('#qvRec .qv-poster')).toHaveCount(1);
+    await expect(page.locator('#qvRec')).toContainText('Cola Dos');
+    await page.locator('#qvMoods [data-id="cualquiera"]').click();
+    await page.fill('#qvSearch', 'cola tres');
+    await expect(page.locator('#qvRec .qv-poster')).toHaveCount(1);
+    await expect(page.locator('#qvTimes .qv-time')).toHaveCount(4);
+    expect(errors).toEqual([]);
+});
