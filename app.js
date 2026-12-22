@@ -1298,25 +1298,9 @@ function renderDetail(fresh = false) {
     const similar = similarWorks(w, appData.works, 6).map(x => x.work);
 
     $('detailPanel').innerHTML = `
-      <div class="detail-header ${w.banner ? 'has-banner' : ''}">
-        ${bannerBgHtml(w.banner, w.image)}
-        ${isLocked(w) ? '' : `<button class="icon-btn detail-banner-btn" data-act="banner-quick" data-kind="works" data-id="${w.id}" title="${w.banner ? 'Cambiar banner' : 'Poner un banner'}" aria-label="${w.banner ? 'Cambiar banner' : 'Poner un banner'}">🖼️</button>`}
-        <button class="icon-btn detail-close" data-detail-close aria-label="Cerrar">✕</button>
-      </div>
-      <div class="detail-top">
-        <div class="detail-poster">${img(w.image, w.type, w.title)}</div>
-        <div class="detail-heading">
-          <div class="detail-chips">
-            <span class="chip">${TYPE_META[w.type].icon} ${esc(getTypeLabel(w.type))}</span>
-            <span class="chip chip-muted">${esc(getStatusLabel(w.status))}</span>
-            ${w.bl ? '<span class="chip chip-pink">💖 BL</span>' : ''}
-          </div>
-          <h2 class="detail-title">${esc(w.title)}</h2>
-          ${/[\u3040-\u30ff\u4e00-\u9fff]/.test(w.altTitle || '') ? `<div class="detail-jp">${esc(w.altTitle)}</div>` : ''}
-          <div class="detail-subtitle">${esc(getSubtitle(w))}</div>
-        </div>
-      </div>
-      <div class="detail-body">
+      ${animePageHtml(w)}
+      <div class="detail-body" id="dpMore">
+        <h3 class="dp-more-title">Todo sobre este anime</h3>
         <div class="detail-actions">
           <button class="btn btn-primary btn-sm" data-act="edit" data-id="${w.id}">✏️ Editar</button>
           <button class="btn btn-secondary btn-sm ${w.favorite ? 'is-on' : ''}" data-act="fav" data-id="${w.id}">${w.favorite ? '❤️ Favorito' : '🤍 Favorito'}</button>

@@ -217,3 +217,29 @@ test('cada sección elige su propia imagen entre tus animes', async ({ page }) =
     expect(new Set([a, b, c]).size).toBe(3); // no se repite la misma imagen en secciones seguidas
     expect(errors).toEqual([]);
 });
+
+test('ficha del anime en página completa: progreso, temporadas, episodios y dónde ver', async ({ page }) => {
+    const errors = await openApp(page);
+    await page.evaluate(() => { const w = getWorkById('w1'); w.totalEpisodes = 28; w.progress = 10; w.seasons = 2; saveData(); openDetail('w1'); });
+    const panel = page.locator('#detailPanel');
+    await expect(panel.locator('.dp-progress')).toContainText('10 / 28');
+    await expect(panel.locator('.dp-season')).toHaveCount(2);
+    await expect(panel.locator('.dp-ep.is-now')).toContainText('Episodio 11');
+    await panel.locator('.dp-ep', { hasText: 'Episodio 13' }).click(); // pulsar un episodio lo marca como visto hasta ahí
+    await expect(panel.locator('.dp-progress')).toContainText('13 / 28');
+    await panel.locator('.dp-season').nth(1).click();
+    await expect(panel.locator('.dp-eps')).toContainText('Temporada 2');
+    // nueva temporada con nombre propio
+    await panel.locator('[data-act="season-edit"][data-item="new"]').click();
+    await page.fill('#seName', 'La película');
+    await page.fill('#seEps', '1');
+    await page.click('[data-act="season-save"]');
+    await expect(panel.locator('.dp-season')).toHaveCount(3);
+    await expect(panel.locator('.dp-season').last()).toContainText('La película');
+    // dónde ver
+    await panel.locator('[data-act="watch-add"]').click();
+    await page.fill('#wlUrl', 'https://www.crunchyroll.com/frieren');
+    await page.click('[data-act="watch-save"]');
+    await expect(panel.locator('.dp-where a')).toContainText('Crunchyroll');
+    expect(errors).toEqual([]);
+});

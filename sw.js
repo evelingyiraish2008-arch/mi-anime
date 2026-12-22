@@ -54,6 +54,7 @@ const APP_SHELL = [
     './queuekit.js',
     './recientes.js',
     './queue.js',
+    './animepage.js',
     './characters.js',
     './web.js',
     './extras.js',
