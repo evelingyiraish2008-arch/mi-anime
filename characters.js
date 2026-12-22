@@ -28,6 +28,7 @@ function characterSheetHtml(workId, charId) {
             <div class="char-title">
                 <h3>${c.fav ? '♥ ' : ''}${esc(c.name)}</h3>
                 ${c.nickname ? `<small class="muted">También: ${esc(c.nickname)}</small>` : ''}
+                <button type="button" class="btn btn-secondary btn-sm" data-act="pin-search" data-q="${esc(c.name + ' ' + w.title + ' anime')}">📌 Buscar en Pinterest</button>
                 <div class="char-meta"><span class="chip">${esc(CHARACTER_ROLES[c.role] || 'Personaje')}</span>
                     <button type="button" class="chip chip-muted" data-act="char-close-open" data-id="${w.id}">${TYPE_META[w.type].icon} ${esc(w.title)}</button>
                     ${p ? `<button type="button" class="chip chip-muted" data-person="${p.id}">${personAvatar(p, 18)} ${esc(p.name)}</button>` : '<span class="chip chip-muted">Sin intérprete</span>'}</div>
@@ -153,3 +154,11 @@ FEATURE_ACTIONS['char-add'] = () => {
     openSheet('🎭 ¿De qué anime es el personaje?', () => `<div class="pick-list">${animes.map(w => `<button class="pick-item" data-act="char-add-to" data-id="${w.id}"><div class="thumb">${img(w.image, w.type, w.title)}</div><span class="info"><b>${esc(w.title)}</b><small>${(w.characters || []).length} personajes</small></span></button>`).join('')}</div>`);
 };
 FEATURE_ACTIONS['char-add-to'] = id => { closeModal('sheetModal'); contentTab = 'characters'; openDetail(id); };
+
+/** Abre Pinterest con la búsqueda lista (Pinterest no deja buscar desde otras apps; la imagen se pega luego). */
+FEATURE_ACTIONS['pin-search'] = (id, el) => {
+    const q = String(el.dataset.q || '').trim();
+    if (!q) return;
+    window.open('https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(q), '_blank', 'noopener,noreferrer');
+    showToast('📌 Elige una imagen, copia su dirección y pégala aquí', 'info');
+};

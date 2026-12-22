@@ -163,3 +163,12 @@ test('Mejorar imágenes en HD: portada, banner y personajes de cada anime (y se 
     expect(await page.evaluate(() => getWorkById('w1').banner)).toBe('');
     expect(errors).toEqual([]);
 });
+
+test('botón «Buscar en Pinterest» en la ficha abre la búsqueda con el título', async ({ page }) => {
+    const errors = await openApp(page);
+    await page.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(u); return null; }; openDetail('w1'); });
+    await page.locator('#detailPanel [data-act="pin-search"]').click();
+    const opened = await page.evaluate(() => window.__opened);
+    expect(opened[0]).toContain('pinterest.com/search/pins/?q=Frieren');
+    expect(errors).toEqual([]);
+});

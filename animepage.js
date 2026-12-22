@@ -70,6 +70,7 @@ function dpHero(w) {
             ${isLocked(w) ? '' : `<button class="dp-sq" data-act="banner-quick" data-kind="works" data-id="${w.id}" title="${w.banner ? 'Cambiar banner' : 'Poner un banner'}" aria-label="Banner">🖼️</button>`}
             <button class="dp-sq ${inList ? 'is-on' : ''}" data-act="dp-list" data-id="${w.id}" title="Mi lista" aria-label="Mi lista">${dpIcon(DP_ICONS.mark)}</button>
             <button class="dp-sq ${w.favorite ? 'is-on is-heart' : ''}" data-act="dp-fav" data-id="${w.id}" title="Favorito" aria-label="Favorito">${dpIcon(DP_ICONS.heart)}</button>
+            <button class="dp-sq" data-act="pin-search" data-q="${esc(w.title + ' anime')}" title="Buscar imágenes en Pinterest" aria-label="Buscar en Pinterest">📌</button>
             <button class="dp-sq" data-act="dp-goto" data-item="dpMore" title="Más acciones" aria-label="Más acciones">${dpIcon(DP_ICONS.more)}</button>
             <button class="dp-sq detail-close" data-detail-close aria-label="Cerrar">✕</button>
           </span>

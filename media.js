@@ -399,6 +399,7 @@ function openBannerSheet(kind, id) {
         const r = getter(id);
         if (!r) return '<p>No encontrado.</p>';
         return imgFieldHtml('quickBanner', { kind: 'banner', query: nameOf(r), value: r.banner || '', ctx: kind }) +
+            `<button type="button" class="btn btn-secondary btn-sm" data-act="pin-search" data-q="${esc(nameOf(r) + (kind === 'works' ? ' anime wallpaper' : kind === 'persons' ? ' anime' : ''))}" style="margin-top:10px">📌 Buscar en Pinterest</button>` +
             '<p class="hint" style="margin-top:10px">Se guarda al momento. En las tarjetas y listas se sigue viendo la portada.</p>';
     });
     refreshImgField('quickBanner');
