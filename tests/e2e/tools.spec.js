@@ -200,3 +200,21 @@ test('rellenar datos junta todas las temporadas del mismo anime en una ficha', a
     expect(saved).toEqual({ n: 2, eps: 25, trailer: 'abc123DEF45' });
     expect(errors).toEqual([]);
 });
+
+test('portadas automáticas: busca la portada y el banner que faltan y no repite sin éxito', async ({ page }) => {
+    const errors = await openApp(page);
+    await page.route('https://graphql.anilist.co/**', route => route.fulfill({ json: { data: { Page: { media: [{
+        id: 9, title: { romaji: 'Sousou no Frieren', english: 'Frieren' }, startDate: { year: 2023 }, episodes: 28, format: 'TV', status: 'FINISHED', genres: [], tags: [], description: 'x',
+        coverImage: { large: 'https://hd.test/c-l.png', extraLarge: 'https://hd.test/c-xl.png' }, bannerImage: 'https://hd.test/banner.png'
+    }] } } } }));
+    await page.route(/hd\.test/, route => route.fulfill({ body: PNG, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
+    await page.evaluate(() => { const w = getWorkById('w1'); w.image = ''; w.banner = ''; saveData(); });
+    await page.evaluate(() => runImagesHd({ auto: true }));
+    const w = await page.evaluate(() => getWorkById('w1'));
+    expect(w.image).toMatch(/^idb:img_/);
+    expect(w.banner).toMatch(/^idb:img_/);
+    // los que no encuentra se marcan para no repetir la búsqueda cada vez
+    const other = await page.evaluate(() => { const x = getWorkById('w2'); return { tried: !!x.imgTry }; });
+    expect(other.tried).toBe(true);
+    expect(errors).toEqual([]);
+});

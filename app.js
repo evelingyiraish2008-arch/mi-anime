@@ -1126,6 +1126,7 @@ function saveWork() {
     }, (editing ? '✅ Obra actualizada' : '✅ Obra agregada') + (newPeople ? ` · 👥 ${newPeople} ${newPeople === 1 ? 'persona nueva' : 'personas nuevas'} en Personas` : ''), { label: editing ? `Editar “${data.title}”` : `Agregar “${data.title}”` });
     if (ok) {
         if (!editing) clearDraft();
+        if (!editing && !data.image) { const nw = appData.works[appData.works.length - 1]; if (nw) maybeAutoImages([nw.id]); }
         closeModal('workModal', { force: true });
         if (createdPeople.length && linkSetting('photoOnSave')) queuePhotos(createdPeople);
     }
@@ -1861,6 +1862,7 @@ function renderSettings() {
     $('settingLang').value = s.lang || 'es';
     $('readOnlyToggle').setAttribute('aria-checked', String(!!s.readOnly));
     $('autoEnrichToggle').setAttribute('aria-checked', String(s.autoEnrich !== false));
+    $('autoImagesToggle').setAttribute('aria-checked', String(s.autoImages !== false));
     $('clipperLink').href = clipperBookmarklet();
     document.querySelectorAll('.color-option').forEach(o => o.classList.toggle('active', o.dataset.color.toLowerCase() === String(accentNow(s)).toLowerCase()));
     $('colorModeHint').textContent = isDarkNow(s) ? 'Para el modo oscuro' : 'Para el modo claro';
@@ -2487,6 +2489,7 @@ if (isWebOrigin && 'serviceWorker' in navigator) {
     setTimeout(() => { const sp = $('splash'); if (sp) sp.remove(); }, 450);
     cloud.init();
     maybeAutoEnrich();
+    maybeAutoImages();
     checkNotifications().catch(() => {});
     if ((appData.settings.notify || {}).enabled) registerBackgroundCheck();
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open-work' && getWorkById(e.data.id)) openDetail(e.data.id); });

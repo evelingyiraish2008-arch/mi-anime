@@ -654,12 +654,21 @@ async function saveRemoteImage(url, kind) {
         try { return await store.saveImage(await compressImage(local, kind)); } finally { URL.revokeObjectURL(local); }
     } catch (e) { return url; } // si el servidor no deja descargarla, se guarda el enlace
 }
-FEATURE_ACTIONS['images-hd'] = async () => {
+const IMG_RETRY_MS = 7 * 86400000, IMG_AUTO_BATCH = 8;
+/**
+ * Busca portada, banner y fotos de personajes/actores. `auto` es en segundo plano (pocas por vez, sin avisos si no hay nada)
+ * y no repite una búsqueda sin éxito hasta pasada una semana. `only` limita a ciertos animes.
+ */
+async function runImagesHd({ auto = false, only = null } = {}) {
     if (hdRun) return;
-    const todo = appData.works.filter(w => !w.trashedAt && !isLocked(w) && (isLowRes(w.image) || !w.banner || (w.characters || []).some(c => !c.image) || !w.metaHd));
-    if (!todo.length) { showToast('✨ Todas tus imágenes ya están en HD'); return; }
-    hdRun = true; renderSettings();
-    showToast(`🖼️ Buscando imágenes HD de ${todo.length} ${todo.length === 1 ? 'anime' : 'animes'}…`, 'info', 4000);
+    const wanted = w => !w.trashedAt && !isLocked(w) && (!only || only.includes(w.id));
+    let todo = appData.works.filter(w => wanted(w) && (auto
+        ? ((!w.image || !w.banner) && !(w.imgTry && Date.now() - w.imgTry < IMG_RETRY_MS))
+        : (isLowRes(w.image) || !w.banner || (w.characters || []).some(c => !c.image) || !w.metaHd)));
+    if (auto) todo = todo.slice(0, IMG_AUTO_BATCH);
+    if (!todo.length) { if (!auto) showToast('✨ Todas tus imágenes ya están en HD'); return; }
+    hdRun = true; if (!auto) renderSettings();
+    if (!auto) showToast(`🖼️ Buscando imágenes HD de ${todo.length} ${todo.length === 1 ? 'anime' : 'animes'}…`, 'info', 4000);
     const patches = [];
     let failed = 0;
     for (const w of todo) {
@@ -679,9 +688,10 @@ FEATURE_ACTIONS['images-hd'] = async () => {
         } catch (e) { failed++; }
     }
     hdRun = false;
-    if (!patches.length) { renderSettings(); showToast(`No encontré imágenes nuevas${failed ? ` (${failed} sin coincidencia o sin conexión)` : ''}`, 'error', 4500); return; }
+    if (auto) { todo.forEach(w => { w.imgTry = Date.now(); }); saveData(); }
+    if (!patches.length) { if (!auto) { renderSettings(); showToast(`No encontré imágenes nuevas${failed ? ` (${failed} sin coincidencia o sin conexión)` : ''}`, 'error', 4500); } return; }
     const sum = f => patches.reduce((n, p) => n + f(p), 0);
-    const msg = `🖼️ HD: ${sum(p => (p.image ? 1 : 0))} portadas · ${sum(p => (p.banner ? 1 : 0))} banners · ${sum(p => Object.keys(p.chars).length)} personajes · ${sum(p => Object.keys(p.persons).length)} actores${failed ? ` · ${failed} sin resultado` : ''}`;
+    const msg = `🖼️ ${auto ? 'Portadas y banners encontrados' : 'HD'}: ${sum(p => (p.image ? 1 : 0))} portadas · ${sum(p => (p.banner ? 1 : 0))} banners · ${sum(p => Object.keys(p.chars).length)} personajes · ${sum(p => Object.keys(p.persons).length)} actores${failed ? ` · ${failed} sin resultado` : ''}`;
     mutate(() => patches.forEach(p => {
         const w = getWorkById(p.id);
         if (!w) return;
@@ -690,6 +700,19 @@ FEATURE_ACTIONS['images-hd'] = async () => {
         w.metaHd = true;
         (w.characters || []).forEach(c => { if (p.chars[c.id]) c.image = p.chars[c.id]; });
         Object.entries(p.persons).forEach(([id, url]) => { const pe = getPersonById(id); if (pe && !pe.image) pe.image = url; });
-    }), msg, { label: 'Mejorar imágenes en HD' });
-    renderSettings();
+    }), msg, { label: auto ? 'Buscar portadas automáticamente' : 'Mejorar imágenes en HD' });
+    if (!auto) renderSettings();
+}
+FEATURE_ACTIONS['images-hd'] = () => runImagesHd();
+/** Al abrir la app (y al agregar un anime sin portada): busca solo las portadas y banners que faltan. */
+function maybeAutoImages(only = null) {
+    const s = appData.settings;
+    if (s.autoImages === false || s.readOnly || !navigator.onLine || navigator.webdriver) return;
+    setTimeout(() => runImagesHd({ auto: true, only }).catch(() => { hdRun = false; }), only ? 1500 : 9000);
+}
+FEATURE_ACTIONS['auto-images-toggle'] = () => {
+    appData.settings.autoImages = appData.settings.autoImages === false;
+    saveData(); renderSettings();
+    showToast(appData.settings.autoImages === false ? '🖼️ Búsqueda automática de portadas desactivada' : '🖼️ Las portadas y banners que falten se buscarán solos');
+    if (appData.settings.autoImages !== false) maybeAutoImages();
 };
