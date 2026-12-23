@@ -2817,7 +2817,6 @@ body { overscroll-behavior-y: none; }
 #dpMore { padding: 8px 28px 80px; max-width: 980px; }
 .dp-more-title { font: 600 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); margin: 18px 0 12px; }
 .detail-panel .detail-body { padding-top: 0; }
-:root[data-theme="light"] .detail-panel { background: var(--bg-base) !important; }
 @media (max-width: 1180px) { .dp-grid { grid-template-columns: 1fr; } .dp-side { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dp-row2 { grid-template-columns: 1fr; } .dp-play { left: 56%; } }
 @media (max-width: 760px) {
     .detail-panel { inset: 0; }
@@ -2973,3 +2972,20 @@ body { overscroll-behavior-y: none; }
 @media (max-width: 760px) { .qv-search { width: 100%; } .qv-tools { width: 100%; } .qv-btn { flex: 1; } .qv-side { grid-template-columns: 1fr; } #queueSurprise { grid-row: auto; } .qv-poster { flex-basis: 128px; } .qv-disc, .qv-times { grid-template-columns: 1fr; } .qv-chip { max-width: 140px; } }
 .qv-field select { height: 44px; line-height: 1.2; appearance: auto; }
 #queueSurprise > h3 { margin-bottom: 14px; }
+
+/* Modo claro: los paneles cinematográficos (ficha, estadísticas, Qué ver) mantienen su paleta oscura para que el texto se lea */
+:root[data-theme="light"] .detail-panel, :root[data-theme="light"] .sd-card, :root[data-theme="light"] .sd-kpis, :root[data-theme="light"] .sd-row.r4,
+:root[data-theme="light"] .qv-block, :root[data-theme="light"] .qv-card, :root[data-theme="light"] .qv-mood {
+    --text-primary: #f7efe4; --text-secondary: #c9b9ad; --text-muted: #a39489; --text-faint: #6b5f58;
+    --border-subtle: rgba(255, 244, 230, .08); --border-medium: rgba(255, 244, 230, .13); --border-strong: rgba(255, 244, 230, .22);
+    color: #f1e6dc;
+}
+:root[data-theme="light"] .detail-panel { background: #0a080b !important; }
+:root[data-theme="light"] .sd-head h2 { color: #2a1018; }
+:root[data-theme="light"] .sd-head p { color: #5b4632; }
+:root[data-theme="light"] .sd-year select, :root[data-theme="light"] .sd-seg, :root[data-theme="light"] .sd-ghost { background: #fffdf8; color: #2a1018; border-color: rgba(75, 16, 36, .25); }
+:root[data-theme="light"] .sd-seg button { color: #5b4632; }
+:root[data-theme="light"] .sd-seg button.is-on { color: #fff; background: #8a2038; }
+:root[data-theme="light"] .qv-foot { color: #5b4632; }
+:root[data-theme="light"] .qv-card select, :root[data-theme="light"] .qv-card input, :root[data-theme="light"] .qv-block input { background: rgba(8, 6, 10, .7); color: #f1e6dc; border-color: var(--border-strong); }
+:root[data-theme="light"] .qv-search { background: rgba(8, 6, 10, .75); }
