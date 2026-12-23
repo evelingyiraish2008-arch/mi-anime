@@ -3002,3 +3002,6 @@ button.dp-play { background: none; border: 0; cursor: pointer; font-family: inhe
 .video-add { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; margin: 10px 0 6px; } .video-add select { padding: 8px; }
 .merge-group { border: 1px solid var(--border-medium); border-radius: 6px; padding: 12px; margin-bottom: 10px; } .merge-group ul { margin: 6px 0 10px; padding-left: 18px; color: var(--text-secondary); font-size: 13px; }
 @media (max-width: 560px) { .video-add { grid-template-columns: 1fr; } }
+.dp-card > header { flex-wrap: wrap; gap: 8px 12px; }
+.dp-hbtns { flex-wrap: wrap; gap: 6px 14px; } .dp-link { white-space: nowrap; }
+.qv-tag { max-width: calc(100% - 46px); }
