@@ -1087,6 +1087,8 @@ function saveWork() {
     if (data.progress < 0) data.progress = 0;
     if (total && data.progress > total) data.progress = total;
     if (data.endDate && data.startDate && data.endDate < data.startDate) { showToast('⚠️ La fecha de fin es anterior a la de inicio', 'error'); return; }
+    if (formMetaExtra.seasonList) { data.seasonList = formMetaExtra.seasonList; data.seasons = formMetaExtra.seasonList.length; }
+    if (formMetaExtra.trailerId) data.trailerId = formMetaExtra.trailerId;
     const editing = editingWorkId;
     let createdPeople = [];
     const newPeople = createFormPeople({ dry: true }).length;

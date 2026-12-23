@@ -351,7 +351,9 @@ function rememberMetaPeople(list) {
     });
     Object.keys(CHIP_FIELDS).forEach(renderChips);
 }
-function resetFormMeta() { formMetaPeople = []; }
+/** Lo que trajo "Rellenar datos" y no tiene casilla en el formulario: temporadas y tráiler. */
+let formMetaExtra = {};
+function resetFormMeta() { formMetaPeople = []; formMetaExtra = {}; }
 /** Pone en cola la búsqueda de fotos de estas personas (las que aún no tienen). */
 function queuePhotos(persons, { notify = true } = {}) {
     const ids = persons.map(p => p.id).filter(id => { const p = getPersonById(id); return p && !p.image && !photoQueue.includes(id); });

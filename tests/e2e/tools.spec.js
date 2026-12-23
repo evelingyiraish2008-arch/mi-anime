@@ -7,7 +7,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 /** Respuestas simuladas de AniList (en las pruebas no se sale a internet). */
 async function mockApis(page) {
     const media = id => ({ id, title: { romaji: 'Dune', english: 'Dune' }, startDate: { year: 1965 }, episodes: 412, format: 'TV', status: 'FINISHED', genres: ['Science Fiction'], tags: [], description: 'Una historia de arena y especia en un planeta desierto.', coverImage: { large: 'https://books.test/dune' + id + '.png', extraLarge: 'https://books.test/dune' + id + '.png' }, staff: { edges: [{ role: 'Story', node: { name: { full: 'Frank Herbert' }, image: { large: '' } } }] } });
-    await page.route('https://graphql.anilist.co/**', route => route.fulfill({ json: { data: { Page: { media: [media(1), media(2)] } } } }));
+    await page.route('https://graphql.anilist.co/**', route => {
+        const vars = JSON.parse(route.request().postData() || '{}').variables || {};
+        // consulta de temporadas: solo los ids pedidos y sin precuelas ni secuelas
+        if (vars.ids) return route.fulfill({ json: { data: { Page: { media: vars.ids.map(id => ({ ...media(id), relations: { edges: [] } })) } } } });
+        return route.fulfill({ json: { data: { Page: { media: [media(1), media(2)] } } } });
+    });
     await page.route(/books\.test/, route => route.fulfill({ body: PNG, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
 }
 
@@ -170,5 +175,28 @@ test('botón «Buscar en Pinterest» en la ficha abre la búsqueda con el títul
     await page.locator('#detailPanel [data-act="pin-search"]').click();
     const opened = await page.evaluate(() => window.__opened);
     expect(opened[0]).toContain('pinterest.com/search/pins/?q=Frieren');
+    expect(errors).toEqual([]);
+});
+
+test('rellenar datos junta todas las temporadas del mismo anime en una ficha', async ({ page }) => {
+    const errors = await openApp(page);
+    const m = (id, year, eps, rel) => ({ id, title: { romaji: 'Mundo ' + id, english: 'Mundo ' + id }, startDate: { year }, episodes: eps, format: 'TV', status: 'FINISHED', genres: [], tags: [], description: 'x', coverImage: {}, trailer: { id: 'abc123DEF45', site: 'youtube' }, relations: { edges: rel } });
+    const db = { 1: m(1, 2019, 12, [{ relationType: 'SEQUEL', node: { id: 2 } }]), 2: m(2, 2021, 13, [{ relationType: 'PREQUEL', node: { id: 1 } }]) };
+    await page.route('https://graphql.anilist.co/**', route => {
+        const vars = JSON.parse(route.request().postData() || '{}').variables || {};
+        const list = vars.ids ? vars.ids.map(i => db[i]).filter(Boolean) : [db[2], db[1]];
+        return route.fulfill({ json: { data: { Page: { media: list } } } });
+    });
+    await page.evaluate(() => openWorkModal('anime'));
+    await page.fill('#f_title', 'Mundo');
+    await page.click('[data-act="meta-search"]');
+    await expect(page.locator('#sheetBody .meta-result')).toHaveCount(1); // la 2.ª temporada no sale como anime aparte
+    await expect(page.locator('#sheetBody .meta-result')).toContainText('2 temporadas');
+    await page.locator('#sheetBody .meta-result').first().click();
+    await expect(page.locator('.toast').last()).toContainText('2 temporadas unidas');
+    await expect(page.locator('[data-field="totalEpisodes"]')).toHaveValue('25');
+    await page.evaluate(() => saveWork());
+    const saved = await page.evaluate(() => { const w = appData.works.find(x => x.title === 'Mundo'); return w && { n: (w.seasonList || []).length, eps: w.totalEpisodes, trailer: w.trailerId }; });
+    expect(saved).toEqual({ n: 2, eps: 25, trailer: 'abc123DEF45' });
     expect(errors).toEqual([]);
 });

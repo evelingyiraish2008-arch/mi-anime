@@ -25,7 +25,7 @@ const WEEK = [
     { day: 1, short: 'Lun' }, { day: 2, short: 'Mar' }, { day: 3, short: 'Mié' }, { day: 4, short: 'Jue' },
     { day: 5, short: 'Vie' }, { day: 6, short: 'Sáb' }, { day: 0, short: 'Dom' }
 ];
-const IMAGE_SIZES = { poster: [720, 1080, 0.85], gallery: [1600, 1600, 0.82], avatar: [480, 480, 0.85], banner: [1920, 760, 0.8], couple: [800, 500, 0.78] };
+const IMAGE_SIZES = { poster: [1000, 1500, 0.92], gallery: [2400, 2400, 0.9], avatar: [720, 720, 0.92], banner: [2560, 1100, 0.9], couple: [1000, 640, 0.88] };
 
 // ============================================================
 // 2. UTILIDADES

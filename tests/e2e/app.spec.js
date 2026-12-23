@@ -192,8 +192,8 @@ test('una imagen subida se reduce antes de guardarse', async ({ page }) => {
     await page.setInputFiles('#workImageFile', { name: 'grande.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await expect(page.locator('#f_image')).toHaveValue(/^idb:img_/);
     const dims = await page.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = imageSrc(document.getElementById('f_image').value, 'anime'); }));
-    expect(dims[0]).toBeLessThanOrEqual(720);
-    expect(dims[1]).toBeLessThanOrEqual(1080);
+    expect(dims[0]).toBeLessThanOrEqual(1000);
+    expect(dims[1]).toBeLessThanOrEqual(1500);
 });
 
 test('las notas de ejemplo no aparecen como editadas en 1970', async ({ page }) => {
@@ -241,5 +241,46 @@ test('ficha del anime en página completa: progreso, temporadas, episodios y dó
     await page.fill('#wlUrl', 'https://www.crunchyroll.com/frieren');
     await page.click('[data-act="watch-save"]');
     await expect(panel.locator('.dp-where a')).toContainText('Crunchyroll');
+    expect(errors).toEqual([]);
+});
+
+test('video dentro de la app: se agrega un opening y se reproduce sin salir', async ({ page }) => {
+    const errors = await openApp(page);
+    await page.evaluate(() => openDetail('w1'));
+    await page.locator('#detailPanel .dp-play').click();
+    await expect(page.locator('#sheetModal .video-empty')).toBeVisible();
+    await page.fill('#videoUrl', 'https://youtu.be/dQw4w9WgXcQ');
+    await page.click('[data-act="video-add"]');
+    await expect(page.locator('#sheetModal iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+    await expect(page.locator('#sheetModal .video-tabs')).toContainText('Opening');
+    await page.fill('#videoUrl', 'no es un enlace');
+    await page.click('[data-act="video-add"]');
+    await expect(page.locator('#sheetModal iframe')).toHaveCount(1);
+    expect(errors).toEqual([]);
+});
+
+test('unir temporadas sueltas en una sola ficha', async ({ page }) => {
+    const errors = await openApp(page);
+    await page.evaluate(() => {
+        const now = Date.now();
+        appData.works = [
+            { id: 'k1', type: 'anime', title: 'Mundo Roto', status: 'terminado', totalEpisodes: 12, progress: 12, year: 2019, createdAt: now },
+            { id: 'k2', type: 'anime', title: 'Mundo Roto 2nd Season', status: 'viendo', totalEpisodes: 13, progress: 3, year: 2021, createdAt: now },
+            { id: 'o1', type: 'anime', title: 'Otro Distinto', status: 'viendo', totalEpisodes: 12, progress: 1, createdAt: now }
+        ];
+        appData.notes = [{ id: 'n1', workId: 'k2', workTitle: 'Mundo Roto 2nd Season', content: 'nota', createdAt: now }];
+        saveData(); refreshView();
+    });
+    await goTo(page, 'settings');
+    await page.click('#seasonsMergeBtn');
+    await expect(page.locator('#sheetModal .merge-group')).toHaveCount(1);
+    await page.click('[data-act="seasons-merge"]');
+    const s = await page.evaluate(() => ({ live: appData.works.filter(w => !w.trashedAt).map(w => w.id), main: getWorkById('k1'), note: appData.notes[0].workId }));
+    expect(s.main.seasonList.map(x => x.name)).toEqual(['Temporada 1', 'Temporada 2']);
+    expect(s.main.progress).toBe(15);
+    expect(s.main.totalEpisodes).toBe(25);
+    expect(s.main.status).toBe('viendo');
+    expect(s.note).toBe('k1');
+    expect(s.live).not.toContain('k2');
     expect(errors).toEqual([]);
 });

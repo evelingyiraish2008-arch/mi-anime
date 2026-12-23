@@ -45,7 +45,7 @@ function renderMetaSheet() {
         <button class="pick-item meta-result" data-act="meta-apply" data-id="${i}">
             <div class="thumb">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" data-ph="${s.type}">` : TYPE_META[s.type].icon}</div>
             <span class="info"><b>${esc(r.title)}</b>
-                <small>${[r.year, r.author || r.studio || r.platform, r.totalEpisodes ? r.totalEpisodes + ' eps' : '', r.totalEpisodes ? r.totalEpisodes + ' eps' : '', r.pages ? r.pages + ' eps' : ''].filter(Boolean).map(esc).join(' · ')}</small>
+                <small>${[r.year, r.author || r.studio || r.platform, r.totalEpisodes ? r.totalEpisodes + ' eps' : '', r.seasonCount > 1 ? r.seasonCount + ' temporadas' : ''].filter(Boolean).map(esc).join(' · ')}</small>
                 ${r.synopsis ? `<small class="meta-synopsis">${esc(r.synopsis.slice(0, 120))}${r.synopsis.length > 120 ? '…' : ''}</small>` : ''}
             </span>
             <span class="chip chip-muted">${esc(r.sourceLabel)}</span>
@@ -79,13 +79,26 @@ async function applyMeta(i) {
     if (patch.synopsis && wantTranslate && needsTranslation(patch.synopsis)) {
         try { patch.synopsis = await translateToSpanish(patch.synopsis); translated = true; } catch (e) { translateFailed = true; }
     }
+    // Todas las temporadas del mismo anime (precuelas y secuelas) quedan en una sola ficha
+    let seasonNote = '';
+    if (meta.trailerId) formMetaExtra.trailerId = meta.trailerId;
+    if (meta.anilistId && navigator.onLine) {
+        try {
+            const chain = await fetchSeasonChain(meta.anilistId);
+            if (chain.length > 1) {
+                formMetaExtra.seasonList = chain;
+                patch.totalEpisodes = chain.reduce((a, s) => a + (Number(s.episodes) || 0), 0) || patch.totalEpisodes;
+                seasonNote = ` · 🗂️ ${chain.length} temporadas unidas`;
+            }
+        } catch (e) { /* sin red: se queda con esta temporada */ }
+    }
     let n = 0;
     Object.entries(patch).forEach(([f, v]) => { if (setFormField(f, v)) n++; });
     updateRangeOutputs(workForm);
     const coverUrl = meta.coverLarge || meta.cover;
     if (coverUrl && (overwrite || !$('f_image').value)) { await useCover(coverUrl); n++; }
     const extra = (translated ? ' · sinopsis traducida 🌐' : '');
-    showToast(n ? `✨ ${n} ${n === 1 ? 'dato rellenado' : 'datos rellenados'} desde ${r.sourceLabel}${extra}` : 'Ya tenías todo rellenado 👌');
+    showToast(n ? `✨ ${n} ${n === 1 ? 'dato rellenado' : 'datos rellenados'} desde ${r.sourceLabel}${extra}${seasonNote}` : 'Ya tenías todo rellenado 👌');
     if (translateFailed) showToast('🌐 No pude traducir la sinopsis ahora (sin conexión o cupo diario). Pulsa “Traducir al español” más tarde.', 'error');
 }
 /** Descarga la portada y la guarda reducida. Si el servidor no lo permite, se guarda el enlace. */

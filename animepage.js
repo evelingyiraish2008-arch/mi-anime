@@ -57,7 +57,6 @@ function dpHero(w) {
     const genres = splitList(w.genre).slice(0, 6);
     const meta = [['Estudio', w.studio], ['Año', w.year], ['Formato', w.animeFormat], ['Temporadas', seasons.length], ['Episodios', total || ''], ['Estado', w.airStatus], ['Fuente', w.basedOn]].filter(m => m[1] !== '' && m[1] != null);
     const inList = typeof myList === 'function' && myList() && myList().items.includes(w.id);
-    const trailer = 'https://www.youtube.com/results?search_query=' + encodeURIComponent((w.title || '') + ' tráiler oficial');
     return `
       <div class="detail-header dp-hero ${w.banner ? 'has-banner' : ''}">
         ${bannerBgHtml(w.banner, w.image)}
@@ -88,7 +87,7 @@ function dpHero(w) {
               ${Number(w.score) ? `<span class="dp-trophy"><b>🏆 ${esc(w.score)}</b><small>Nota en las fuentes</small></span>` : ''}
             </div>
           </div>
-          <a class="dp-play" href="${esc(trailer)}" target="_blank" rel="noopener noreferrer" aria-label="Ver tráiler"><span>${dpIcon(DP_ICONS.play, 34)}</span>Ver tráiler</a>
+          <button class="dp-play" data-act="video-open" data-id="${w.id}" aria-label="Ver tráiler y videos"><span>${dpIcon(DP_ICONS.play, 34)}</span>${w.trailerId || (w.videos || []).length ? 'Ver tráiler' : 'Agregar video'}</button>
         </div>
       </div>`;
 }
@@ -136,7 +135,7 @@ function dpSeasonsCard(w) {
             <span class="dp-season-img">${img(s.image || w.banner || w.image, 'banner', s.name)}${done ? `<i class="dp-tick">${dpIcon(DP_ICONS.check, 12)}</i>` : ''}</span>
             <span class="dp-season-txt"><b>${esc(s.name)}</b><small>${s.note ? esc(s.note) : ''}</small><small>${s.episodes} episodios</small>${s.year ? `<small>${esc(s.year)}</small>` : ''}</span></button>`;
     }).join('');
-    return `<section class="dp-card dp-seasons"><header><h3>Temporadas</h3>${isLocked(w) ? '' : `<span class="dp-hbtns"><button class="dp-link" data-act="season-edit" data-id="${w.id}" data-item="${cur ? cur.idx : 0}">${dpIcon(DP_ICONS.pencil, 13)} Editar</button><button class="dp-link" data-act="season-edit" data-id="${w.id}" data-item="new">${dpIcon(DP_ICONS.plus, 13)} Temporada</button></span>`}</header>
+    return `<section class="dp-card dp-seasons"><header><h3>Temporadas</h3>${isLocked(w) ? '' : `<span class="dp-hbtns"><button class="dp-link" data-act="season-auto" data-id="${w.id}">${dpIcon(DP_ICONS.eye, 13)} Buscar temporadas</button><button class="dp-link" data-act="season-edit" data-id="${w.id}" data-item="${cur ? cur.idx : 0}">${dpIcon(DP_ICONS.pencil, 13)} Editar</button><button class="dp-link" data-act="season-edit" data-id="${w.id}" data-item="new">${dpIcon(DP_ICONS.plus, 13)} Temporada</button></span>`}</header>
         <div class="dp-rail">${cards}</div></section>`;
 }
 
@@ -284,3 +283,119 @@ FEATURE_ACTIONS['watch-del'] = (id, el) => {
 FEATURE_ACTIONS['dp-fav'] = (id, el) => handleAction('fav', id, el);
 FEATURE_ACTIONS['dp-list'] = (id, el) => handleAction('mylist', id, el);
 FEATURE_ACTIONS['dp-mark'] = id => changeProgress(id, 1);
+
+// ---------- Temporadas automáticas ----------
+FEATURE_ACTIONS['season-auto'] = async id => {
+    const w = getWorkById(id); if (!w || isLocked(w)) return;
+    if (!navigator.onLine) { showToast('📡 Necesito internet para buscar las temporadas', 'error'); return; }
+    showToast('🔎 Buscando temporadas…');
+    try {
+        let aid = Number(w.anilistId) || 0;
+        if (!aid) { const { results } = await searchMetadata('anime', w.title); aid = results[0] && results[0].anilistId; }
+        if (!aid) { showToast('🫥 No encontré este anime en AniList', 'error'); return; }
+        const chain = await fetchSeasonChain(aid);
+        if (chain.length < 2) { showToast('Solo encontré una temporada: no hay precuelas ni secuelas en AniList'); return; }
+        mutate(() => {
+            w.anilistId = w.anilistId || aid;
+            w.seasonList = chain; w.seasons = chain.length;
+            w.totalEpisodes = chain.reduce((n, s) => n + (Number(s.episodes) || 0), 0) || w.totalEpisodes;
+            w.updatedAt = Date.now();
+        }, `🗂️ ${chain.length} temporadas unidas en esta ficha`, { label: 'Buscar temporadas' });
+    } catch (e) { showToast('⚠️ No pude consultar AniList ahora. Inténtalo más tarde.', 'error'); }
+};
+
+// ---------- Unir temporadas sueltas que ya están como animes aparte ----------
+function seasonGroups() {
+    const groups = new Map();
+    appData.works.filter(w => !w.trashedAt && w.type === 'anime').forEach(w => {
+        const k = franchiseKey(w.title); if (k.length < 3) return;
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(w);
+    });
+    return [...groups.values()].filter(g => g.length > 1).map(g => g.slice().sort((a, b) => (Number(a.year) || 9999) - (Number(b.year) || 9999) || (a.createdAt || 0) - (b.createdAt || 0)));
+}
+FEATURE_ACTIONS['seasons-merge-open'] = () => {
+    const groups = seasonGroups();
+    openSheet('🗂️ Unir temporadas sueltas', () => groups.length
+        ? `<p class="panel-desc">Estos animes parecen temporadas del mismo anime. Al unirlos quedan en una sola ficha, con su progreso, notas y personajes. Se pueden deshacer.</p>
+           ${groups.map((g, i) => `<div class="merge-group"><b>${esc(g[0].title)}</b><ul>${g.map(w => `<li>${esc(w.title)}${w.year ? ` · ${esc(w.year)}` : ''}${getTotal(w) ? ` · ${getTotal(w)} eps` : ''}</li>`).join('')}</ul>
+           <button class="btn btn-primary btn-sm" data-act="seasons-merge" data-id="${i}">Unir en una ficha</button></div>`).join('')}`
+        : '<p class="hint">No encontré temporadas sueltas. Si agregas “Anime” y “Anime 2nd Season” por separado, aparecerán aquí.</p>');
+};
+FEATURE_ACTIONS['seasons-merge'] = i => {
+    const g = seasonGroups()[Number(i)]; if (!g) return;
+    const main = g[0], others = g.slice(1);
+    closeModal('sheetModal');
+    mutate(() => {
+        let tv = 0;
+        main.seasonList = g.map(w => {
+            const film = w.animeFormat === 'Película', special = /OVA|Especial|ONA/.test(w.animeFormat || '') && w.animeFormat !== 'ONA';
+            return { id: 's' + generateId(), name: film ? 'Película' : special ? w.animeFormat : `Temporada ${++tv}`, note: w.title === main.title ? '' : w.title,
+                episodes: Number(getTotal(w)) || Number(w.progress) || 0, year: w.year || '', image: w.image || '', format: w.animeFormat || '' };
+        });
+        main.seasons = main.seasonList.length;
+        main.totalEpisodes = main.seasonList.reduce((n, s) => n + s.episodes, 0);
+        main.progress = g.reduce((n, w) => n + (Number(w.progress) || 0), 0);
+        main.status = g.some(w => w.status === 'viendo') ? 'viendo' : g.every(w => w.status === 'terminado') ? 'terminado' : main.status;
+        if (main.status === 'terminado') main.progress = main.totalEpisodes || main.progress;
+        const have = new Set((main.characters || []).map(c => norm(c.name)));
+        others.forEach(o => {
+            (o.characters || []).forEach(c => { if (!have.has(norm(c.name))) { have.add(norm(c.name)); (main.characters = main.characters || []).push(c); } });
+            appData.notes.forEach(n => { if (n.workId === o.id) { n.workId = main.id; n.workTitle = main.title; } });
+            (appData.collections || []).forEach(c => { if (Array.isArray(c.items) && c.items.includes(o.id)) c.items = [...new Set(c.items.map(x => x === o.id ? main.id : x))]; });
+            if (!main.image && o.image) main.image = o.image;
+            if (!main.banner && o.banner) main.banner = o.banner;
+            trashRecord(appData, 'works', o.id, Date.now(), { from: TYPE_PLURAL[o.type] });
+        });
+        main.updatedAt = Date.now();
+    }, `🗂️ ${g.length} temporadas unidas en “${main.title}”`, { label: 'Unir temporadas' });
+};
+
+// ---------- Videos dentro de la app (tráiler, opening…) ----------
+let videoUi = { id: null, sel: '' };
+/** Saca el id de un enlace de YouTube (watch, youtu.be, embed, shorts) o de un id suelto. */
+function youtubeId(input) {
+    const s = String(input || '').trim();
+    if (/^[\w-]{11}$/.test(s)) return s;
+    const m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/i);
+    return m ? m[1] : '';
+}
+function workVideos(w) {
+    const list = [];
+    if (w.trailerId) list.push({ id: w.trailerId, label: 'Tráiler', kind: 'trailer' });
+    (w.videos || []).forEach((v, i) => list.push({ id: v.id, label: v.label || 'Video', kind: 'own', idx: i }));
+    return list;
+}
+function videoSheetHtml() {
+    const w = getWorkById(videoUi.id); if (!w) return '<p>No encontrado.</p>';
+    const vids = workVideos(w), cur = vids.find(v => v.id === videoUi.sel) || vids[0];
+    const q = encodeURIComponent(`${w.title} anime opening`);
+    return `${cur ? `<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${esc(cur.id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="${esc(cur.label)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
+        : '<div class="video-empty">🎬 Aún no hay videos. Pega abajo el enlace de YouTube del opening o del tráiler y se verá aquí mismo.</div>'}
+        ${vids.length ? `<div class="video-tabs">${vids.map(v => `<span class="${cur && v.id === cur.id ? 'is-on' : ''}"><button type="button" data-act="video-pick" data-id="${esc(v.id)}">${esc(v.label)}</button>${v.kind === 'own' && !isLocked(w) ? `<button type="button" class="video-x" data-act="video-del" data-id="${w.id}" data-item="${v.idx}" aria-label="Quitar ${esc(v.label)}">✕</button>` : ''}</span>`).join('')}</div>` : ''}
+        ${isLocked(w) ? '' : `<div class="video-add"><select id="videoKind" aria-label="Tipo de video"><option>Opening</option><option>Ending</option><option>Tráiler</option><option>Otro</option></select>
+            <input type="url" class="text-input" id="videoUrl" placeholder="Enlace de YouTube (https://youtu.be/…)" autocomplete="off">
+            <button type="button" class="btn btn-primary btn-sm" data-act="video-add" data-id="${w.id}">Agregar</button></div>
+            <small class="hint">Para encontrar el opening: <a class="link-btn" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">buscarlo en YouTube ↗</a>, copia el enlace del video y pégalo aquí. Se guarda y ya no hace falta salir de la app.</small>`}`;
+}
+FEATURE_ACTIONS['video-open'] = id => {
+    const w = getWorkById(id); if (!w) return;
+    videoUi = { id, sel: '' };
+    openSheet(`🎬 ${w.title}`, videoSheetHtml);
+};
+FEATURE_ACTIONS['video-pick'] = id => { videoUi.sel = id; if (sheetRefresh) sheetRefresh(); };
+FEATURE_ACTIONS['video-add'] = id => {
+    const w = getWorkById(id); if (!w) return;
+    const vid = youtubeId($('videoUrl').value);
+    if (!vid) { showToast('Pega un enlace de YouTube válido', 'error'); $('videoUrl').focus(); return; }
+    const label = $('videoKind').value + ((w.videos || []).filter(v => String(v.label).startsWith($('videoKind').value)).length ? ' ' + ((w.videos || []).length + 1) : '');
+    videoUi.sel = vid;
+    mutate(() => { w.videos = [...(w.videos || []), { id: vid, label }]; w.updatedAt = Date.now(); }, '🎬 Video agregado', { label: 'Agregar video' });
+    if (sheetRefresh) sheetRefresh();
+};
+FEATURE_ACTIONS['video-del'] = (id, el) => {
+    const w = getWorkById(id); if (!w) return;
+    mutate(() => { w.videos = (w.videos || []).filter((_, i) => i !== Number(el.dataset.item)); if (!w.videos.length) delete w.videos; }, '🗑️ Video quitado', { label: 'Quitar video' });
+    videoUi.sel = '';
+    if (sheetRefresh) sheetRefresh();
+};

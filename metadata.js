@@ -73,6 +73,8 @@ const ANILIST_QUERY = `query ($q: String, $type: MediaType) {
       tags { name rank isGeneralSpoiler }
       coverImage { large extraLarge }
       bannerImage
+      trailer { id site }
+      relations { edges { relationType node { id } } }
       studios(isMain: true) { nodes { name } }
       staff(perPage: 14) { edges { role node { name { full } image { large } } } }
       characters(perPage: 16, sort: [ROLE, RELEVANCE]) { edges { role node { name { full } image { large } } voiceActors(language: JAPANESE) { name { full } image { large } } } }
@@ -103,6 +105,8 @@ function parseAniList(json) {
             runtime: Number(m.duration) || '', basedOn: basedOnEs(m.source), score: scoreOf(m.averageScore, 100), officialUrl: cleanUrl(m.siteUrl),
             synopsis: stripHtml(m.description).slice(0, 1500),
             cover: (m.coverImage || {}).large || '', coverLarge: (m.coverImage || {}).extraLarge || (m.coverImage || {}).large || '', banner: httpsUrl(m.bannerImage || ''),
+            trailerId: m.trailer && /youtube/i.test(m.trailer.site || '') ? String(m.trailer.id || '') : '',
+            relations: ((m.relations || {}).edges || []).filter(e => e && e.node && (e.relationType === 'PREQUEL' || e.relationType === 'SEQUEL')).map(e => ({ type: e.relationType, id: e.node.id })),
             country: COUNTRY_ES[m.countryOfOrigin] || '', totalEpisodes: m.episodes || 0,
             studio: (((m.studios || {}).nodes || [])[0] || {}).name || '',
             actors: cast.map(e => e.voiceActors[0].name.full).join(', '), directors: dirs.map(e => e.node.name.full).join(', '),
@@ -156,7 +160,72 @@ async function searchMetadata(type, query, opts = {}) {
     results.forEach(r => { if (!bySource.has(r.source)) bySource.set(r.source, []); bySource.get(r.source).push(r); });
     const mixed = [];
     for (let i = 0; i < 8; i++) bySource.forEach(list => { if (list[i]) mixed.push(list[i]); });
-    return { results: mixed, errors };
+    return { results: collapseSeasons(mixed), errors };
+}
+
+// ---------- Temporadas: todas las de un anime en una sola ficha ----------
+/** Quita de los resultados las temporadas que tienen una precuela también en la lista: salen bajo la primera (`seasonCount`). */
+function collapseSeasons(list) {
+    const byId = new Map(list.filter(r => r.anilistId).map(r => [r.anilistId, r]));
+    const prequel = r => (r.relations || []).map(e => e.type === 'PREQUEL' && byId.get(e.id)).find(Boolean);
+    const rootOf = r => { let cur = r, guard = 0; while (prequel(cur) && guard++ < 20) cur = prequel(cur); return cur; };
+    const out = [];
+    list.forEach(r => {
+        const root = rootOf(r);
+        if (root === r) { out.push(r); return; }
+        root.seasonCount = (root.seasonCount || 1) + 1;
+    });
+    return out;
+}
+const ANILIST_CHAIN_QUERY = `query ($ids: [Int]) {
+  Page(perPage: 50) {
+    media(id_in: $ids, type: ANIME) {
+      id format episodes duration startDate { year month day }
+      title { romaji english native }
+      coverImage { large extraLarge }
+      relations { edges { relationType node { id } } }
+    }
+  }
+}`;
+/** De los nodos de AniList (precuelas y secuelas) saca la lista de temporadas en orden de estreno. Puro. */
+function buildSeasonList(nodes) {
+    const key = n => { const d = n.startDate || {}; return d.year ? d.year * 10000 + (d.month || 1) * 100 + (d.day || 1) : 99999999; };
+    const sorted = (nodes || []).filter(n => n && n.format !== 'MUSIC').sort((a, b) => key(a) - key(b) || a.id - b.id);
+    let tv = 0;
+    return sorted.map(n => {
+        const title = (n.title || {}).english || (n.title || {}).romaji || '';
+        const isSeries = n.format === 'TV' || n.format === 'TV_SHORT' || n.format === 'ONA' || !n.format;
+        const name = isSeries ? `Temporada ${++tv}` : (FORMAT_ES[n.format] || 'Especial');
+        return { id: 'a' + n.id, anilistId: n.id, name, note: title, episodes: Number(n.episodes) || (n.format === 'MOVIE' ? 1 : 0), year: (n.startDate || {}).year || '',
+            image: httpsUrl((n.coverImage || {}).extraLarge || (n.coverImage || {}).large || ''), format: FORMAT_ES[n.format] || '' };
+    });
+}
+/** Sigue precuelas y secuelas de un anime hasta tener toda la cadena. Devuelve la lista de temporadas (vacía si falla). */
+async function fetchSeasonChain(startId, { fetchFn = fetch, maxHops = 8 } = {}) {
+    const known = new Map();
+    let frontier = [startId];
+    for (let hop = 0; hop < maxHops && frontier.length; hop++) {
+        const json = await getJson('https://graphql.anilist.co', { fetchFn, method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ query: ANILIST_CHAIN_QUERY, variables: { ids: frontier } }) });
+        const nodes = (((json || {}).data || {}).Page || {}).media || [];
+        nodes.forEach(n => known.set(n.id, n));
+        const next = new Set();
+        nodes.forEach(n => ((n.relations || {}).edges || []).forEach(e => {
+            if ((e.relationType === 'PREQUEL' || e.relationType === 'SEQUEL') && e.node && !known.has(e.node.id)) next.add(e.node.id);
+        }));
+        frontier = [...next];
+    }
+    return buildSeasonList([...known.values()]);
+}
+/** Clave del título sin "Season 2", "Part 2", "2nd Season", "Final Season"… para detectar temporadas sueltas del mismo anime. */
+function franchiseKey(title) {
+    let t = String(title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    t = t.replace(/\b(the )?(final|second|third|fourth|fifth|sixth|\d+(st|nd|rd|th)) (season|cour|part)\b/g, ' ')
+        .replace(/\b(season|temporada|part|parte|cour|s)\s*\d+\b/g, ' ')
+        .replace(/\b(ii|iii|iv|v|vi)$/g, ' ').replace(/\s[2-9]$/g, ' ');
+    const head = t.split(/\s*[:：]\s*|\s+-\s+/)[0];
+    if (head.length >= 5) t = head;
+    return t.replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** Datos extra al elegir un resultado: AniList ya trae todo, no hace falta pedir más. */
@@ -178,6 +247,6 @@ function mergeMetadata(current, meta, { overwrite = false } = {}) {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { joinTags,
         translateGenre, stripHtml, parseAniList, isoDate, languageEs, basedOnEs,
-        minutesFrom, scoreOf, metadataSources, searchMetadata, fetchMetadataDetails, mergeMetadata, META_FIELDS
+        minutesFrom, scoreOf, collapseSeasons, buildSeasonList, fetchSeasonChain, franchiseKey, metadataSources, searchMetadata, fetchMetadataDetails, mergeMetadata, META_FIELDS
     };
 }

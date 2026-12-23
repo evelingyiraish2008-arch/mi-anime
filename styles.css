@@ -2989,3 +2989,16 @@ body { overscroll-behavior-y: none; }
 :root[data-theme="light"] .qv-foot { color: #5b4632; }
 :root[data-theme="light"] .qv-card select, :root[data-theme="light"] .qv-card input, :root[data-theme="light"] .qv-block input { background: rgba(8, 6, 10, .7); color: #f1e6dc; border-color: var(--border-strong); }
 :root[data-theme="light"] .qv-search { background: rgba(8, 6, 10, .75); }
+
+/* Video dentro de la app y unir temporadas */
+button.dp-play { background: none; border: 0; cursor: pointer; font-family: inherit; }
+.video-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #000; border: 1px solid var(--border-strong); }
+.video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-empty { padding: 36px 18px; text-align: center; border: 1px dashed var(--border-strong); border-radius: 6px; color: var(--text-secondary); font-size: 13px; }
+.video-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.video-tabs > span { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 4px; overflow: hidden; }
+.video-tabs > span.is-on { border-color: #c0354f; box-shadow: 0 0 0 1px #c0354f; }
+.video-tabs button { background: none; border: 0; color: inherit; padding: 8px 12px; font-size: 12.5px; } .video-tabs .video-x { padding: 8px; color: var(--text-muted); border-left: 1px solid var(--border-medium); }
+.video-add { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; margin: 10px 0 6px; } .video-add select { padding: 8px; }
+.merge-group { border: 1px solid var(--border-medium); border-radius: 6px; padding: 12px; margin-bottom: 10px; } .merge-group ul { margin: 6px 0 10px; padding-left: 18px; color: var(--text-secondary); font-size: 13px; }
+@media (max-width: 560px) { .video-add { grid-template-columns: 1fr; } }
